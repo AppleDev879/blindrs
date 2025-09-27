@@ -168,13 +168,14 @@
         span.textContent = match.text;
         span.dataset.type = match.type;
 
-        span.addEventListener('click', function(e) {
+        const unblurHandler = function(e) {
           e.stopPropagation();
           e.preventDefault();
           this.style.filter = 'none';
           this.style.cursor = 'default';
           this.classList.remove('blur-item');
           this.classList.add('unblurred-item');
+          this.removeEventListener('click', unblurHandler);
 
           const reblurBtn = document.createElement('button');
           reblurBtn.className = 'reblur-btn';
@@ -185,11 +186,14 @@
             span.style.cursor = '';
             span.classList.remove('unblurred-item');
             span.classList.add('blur-item');
+            span.addEventListener('click', unblurHandler);
             reblurBtn.remove();
           });
 
           this.appendChild(reblurBtn);
-        });
+        };
+
+        span.addEventListener('click', unblurHandler);
 
         fragment.appendChild(span);
         lastIndex = match.index + match.text.length;
