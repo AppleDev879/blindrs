@@ -100,7 +100,7 @@
         outline: 3px solid #007bff !important;
         outline-offset: 2px;
         cursor: crosshair !important;
-        animation: borderSnap 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        animation: borderSnap 0.2s cubic-bezier(0.34, 1, 0.64, 1);
       }
       @keyframes borderSnap {
         0% {
