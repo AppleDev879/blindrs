@@ -506,6 +506,7 @@
       element.classList.remove('custom-blur-element');
       element.style.filter = '';
       checkIfAllBlursRemoved();
+      saveConfigForCurrentSite();
     } else {
       const removeBlurHandler = function(e) {
         e.stopPropagation();
@@ -516,6 +517,7 @@
         this.style.filter = '';
         this.removeEventListener('click', removeBlurHandler);
         checkIfAllBlursRemoved();
+        saveConfigForCurrentSite();
       };
 
       element.addEventListener('click', removeBlurHandler);
@@ -523,6 +525,7 @@
       element.classList.add('custom-blur-element');
       element.style.filter = `blur(${blurIntensity}px)`;
       checkIfAllBlursRemoved();
+      saveConfigForCurrentSite();
     }
 
     toggleElementPicker();
@@ -636,6 +639,7 @@
         blurZones.push(zoneData);
         createBlurZone(zoneData);
         checkIfAllBlursRemoved();
+        saveConfigForCurrentSite();
       }
 
       selectionBox.remove();
@@ -690,6 +694,7 @@
         zone.style.top = rect.top + 'px';
         pinBtn.textContent = 'Pin';
       }
+      saveConfigForCurrentSite();
     });
 
     zone.addEventListener('mouseenter', showToolbar);
@@ -705,6 +710,7 @@
         }
         zone.remove();
         checkIfAllBlursRemoved();
+        saveConfigForCurrentSite();
       }
     });
 
@@ -753,6 +759,107 @@
     }
   }
 
+  function getDomain() {
+    return window.location.hostname;
+  }
+
+  function serializeCustomBlurs() {
+    const blurs = [];
+    customBlurs.forEach((data, selector) => {
+      blurs.push({
+        selector: selector,
+        intensity: data.intensity
+      });
+    });
+    return blurs;
+  }
+
+  function serializeBlurZones() {
+    return blurZones.map(zone => ({
+      left: zone.left,
+      top: zone.top,
+      width: zone.width,
+      height: zone.height,
+      intensity: zone.intensity,
+      pinned: zone.pinned
+    }));
+  }
+
+  let saveTimeout = null;
+  function saveConfigForCurrentSite() {
+    clearTimeout(saveTimeout);
+    saveTimeout = setTimeout(() => {
+      const domain = getDomain();
+      const config = {
+        customBlurs: serializeCustomBlurs(),
+        blurZones: serializeBlurZones(),
+        lastUpdated: Date.now()
+      };
+
+      chrome.storage.local.get(['siteConfigs'], (result) => {
+        const siteConfigs = result.siteConfigs || {};
+        siteConfigs[domain] = config;
+        chrome.storage.local.set({ siteConfigs }, () => {
+          if (chrome.runtime.lastError) {
+            console.error('Failed to save config:', chrome.runtime.lastError);
+          }
+        });
+      });
+    }, 500);
+  }
+
+  function loadConfigForCurrentSite() {
+    const domain = getDomain();
+
+    chrome.storage.local.get(['siteConfigs'], (result) => {
+      const siteConfigs = result.siteConfigs || {};
+      const config = siteConfigs[domain];
+
+      if (!config) return;
+
+      if (config.customBlurs && config.customBlurs.length > 0) {
+        config.customBlurs.forEach(blurData => {
+          try {
+            const element = document.querySelector(blurData.selector);
+            if (element) {
+              const removeBlurHandler = function(e) {
+                e.stopPropagation();
+                e.preventDefault();
+                const elemId = generateElementId(this);
+                customBlurs.delete(elemId);
+                this.classList.remove('custom-blur-element');
+                this.style.filter = '';
+                this.removeEventListener('click', removeBlurHandler);
+                checkIfAllBlursRemoved();
+                saveConfigForCurrentSite();
+              };
+
+              element.addEventListener('click', removeBlurHandler);
+              customBlurs.set(blurData.selector, { element, intensity: blurData.intensity });
+              element.classList.add('custom-blur-element');
+              element.style.filter = `blur(${blurData.intensity}px)`;
+            }
+          } catch (e) {
+            console.warn('Failed to restore custom blur:', e);
+          }
+        });
+      }
+
+      if (config.blurZones && config.blurZones.length > 0) {
+        config.blurZones.forEach(zoneData => {
+          try {
+            blurZones.push(zoneData);
+            createBlurZone(zoneData);
+          } catch (e) {
+            console.warn('Failed to restore blur zone:', e);
+          }
+        });
+      }
+
+      checkIfAllBlursRemoved();
+    });
+  }
+
   function init() {
     chrome.storage.sync.get(settings, (loadedSettings) => {
       settings = loadedSettings;
@@ -760,6 +867,7 @@
       blurSensitiveInfo(document.body);
       setupObserver();
       createToolbar();
+      loadConfigForCurrentSite();
     });
   }
 
