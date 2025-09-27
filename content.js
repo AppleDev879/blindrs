@@ -864,14 +864,17 @@
     }, 500);
   }
 
-  function loadConfigForCurrentSite() {
+  function loadConfigForCurrentSite(callback) {
     const domain = getDomain();
 
     chrome.storage.local.get(['siteConfigs'], (result) => {
       const siteConfigs = result.siteConfigs || {};
       const config = siteConfigs[domain];
 
-      if (!config) return;
+      if (!config) {
+        if (callback) callback();
+        return;
+      }
 
       if (config.customBlurs && config.customBlurs.length > 0) {
         config.customBlurs.forEach(blurData => {
@@ -920,6 +923,7 @@
       }
 
       checkIfAllBlursRemoved();
+      if (callback) callback();
     });
   }
 
@@ -927,10 +931,12 @@
     chrome.storage.sync.get(settings, (loadedSettings) => {
       settings = loadedSettings;
       injectStyles();
-      blurSensitiveInfo(document.body);
-      setupObserver();
       createToolbar();
-      loadConfigForCurrentSite();
+
+      loadConfigForCurrentSite(() => {
+        blurSensitiveInfo(document.body);
+        setupObserver();
+      });
     });
   }
 
