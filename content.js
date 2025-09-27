@@ -42,42 +42,6 @@
       input.blur-input:hover {
         filter: blur(3px);
       }
-      .unblurred-item {
-        position: relative;
-        display: inline-block;
-      }
-      .reblur-btn {
-        position: absolute;
-        top: -35px;
-        left: 50%;
-        transform: translateX(-50%);
-        background: rgba(0, 0, 0, 0.85);
-        color: white;
-        border: none;
-        border-radius: 8px;
-        padding: 6px 12px;
-        font-size: 13px;
-        font-weight: 500;
-        cursor: pointer;
-        white-space: nowrap;
-        z-index: 10000;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.2s, background 0.15s;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-        backdrop-filter: blur(10px);
-      }
-      .unblurred-item:hover .reblur-btn,
-      .reblur-btn:hover {
-        opacity: 1;
-        pointer-events: auto;
-      }
-      .reblur-btn:hover {
-        background: rgba(60, 60, 60, 0.9);
-      }
-      .reblur-btn:active {
-        transform: translateX(-50%) scale(0.95);
-      }
     `;
     document.head.appendChild(style);
   }
@@ -169,32 +133,13 @@
         span.textContent = match.text;
         span.dataset.type = match.type;
 
-        const unblurHandler = function(e) {
+        span.addEventListener('click', function(e) {
           e.stopPropagation();
           e.preventDefault();
           this.style.filter = 'none';
           this.style.cursor = 'default';
           this.classList.remove('blur-item');
-          this.classList.add('unblurred-item');
-          this.removeEventListener('click', unblurHandler);
-
-          const reblurBtn = document.createElement('button');
-          reblurBtn.className = 'reblur-btn';
-          reblurBtn.textContent = 'Reblur';
-          reblurBtn.addEventListener('click', function(e) {
-            e.stopPropagation();
-            span.style.filter = '';
-            span.style.cursor = '';
-            span.classList.remove('unblurred-item');
-            span.classList.add('blur-item');
-            span.addEventListener('click', unblurHandler);
-            reblurBtn.remove();
-          });
-
-          this.appendChild(reblurBtn);
-        };
-
-        span.addEventListener('click', unblurHandler);
+        });
 
         fragment.appendChild(span);
         lastIndex = match.index + match.text.length;
@@ -298,15 +243,9 @@
       document.querySelectorAll('.blur-item, input.blur-input').forEach(el => {
         el.style.display = '';
       });
-      document.querySelectorAll('.unblurred-item').forEach(el => {
-        el.style.display = '';
-      });
       blursHidden = false;
     } else {
       document.querySelectorAll('.blur-item, input.blur-input').forEach(el => {
-        el.style.display = 'none';
-      });
-      document.querySelectorAll('.unblurred-item').forEach(el => {
         el.style.display = 'none';
       });
       blursHidden = true;
