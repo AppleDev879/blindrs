@@ -79,6 +79,8 @@
   }
 
   function blurSensitiveInfo(rootNode) {
+    if (!rootNode || !rootNode.nodeType) return;
+
     const walker = document.createTreeWalker(
       rootNode,
       NodeFilter.SHOW_TEXT,
@@ -142,7 +144,7 @@
         mutation.addedNodes.forEach((node) => {
           if (node.nodeType === Node.ELEMENT_NODE) {
             blurSensitiveInfo(node);
-          } else if (node.nodeType === Node.TEXT_NODE) {
+          } else if (node.nodeType === Node.TEXT_NODE && node.parentElement) {
             blurSensitiveInfo(node.parentElement);
           }
         });
