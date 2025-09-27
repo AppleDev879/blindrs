@@ -167,29 +167,54 @@
         backdrop-filter: blur(var(--zone-blur-intensity, 10px));
         cursor: pointer;
         transition: backdrop-filter 0.2s, outline 0.2s;
-        z-index: 9999;
+        z-index: 999998;
+        border-radius: 8px;
       }
       .blur-zone:hover {
-        outline: 2px solid #dc3545;
+        outline: 2px solid #007bff;
         outline-offset: -2px;
       }
-      .blur-zone-remove-hint {
+      .zone-toolbar {
         position: absolute;
-        top: 50%;
+        bottom: 100%;
         left: 50%;
-        transform: translate(-50%, -50%);
-        background: rgba(220, 53, 69, 0.9);
-        color: white;
-        padding: 8px 16px;
+        transform: translateX(-50%);
+        margin-bottom: 8px;
+        background: white;
         border-radius: 6px;
-        font-size: 13px;
-        font-weight: 500;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        padding: 6px;
+        display: flex;
+        gap: 6px;
         opacity: 0;
         pointer-events: none;
         transition: opacity 0.2s;
+        white-space: nowrap;
+        z-index: 999999;
       }
-      .blur-zone:hover .blur-zone-remove-hint {
+      .blur-zone:hover .zone-toolbar {
         opacity: 1;
+        pointer-events: auto;
+      }
+      .zone-toolbar-btn {
+        background: #007bff;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        padding: 6px 10px;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+      .zone-toolbar-btn:hover {
+        background: #0056b3;
+      }
+      .zone-toolbar-btn.danger {
+        background: #dc3545;
+      }
+      .zone-toolbar-btn.danger:hover {
+        background: #c82333;
       }
     `;
     document.head.appendChild(style);
@@ -645,7 +670,8 @@
           top: Math.min(startY, endY),
           width: width,
           height: height,
-          intensity: blurIntensity
+          intensity: blurIntensity,
+          pinned: true
         };
         blurZones.push(zoneData);
         createBlurZone(zoneData);
@@ -668,14 +694,34 @@
     zone.style.top = zoneData.top + 'px';
     zone.style.width = zoneData.width + 'px';
     zone.style.height = zoneData.height + 'px';
+    zone.style.position = zoneData.pinned ? 'absolute' : 'fixed';
     zone.style.setProperty('--zone-blur-intensity', `${zoneData.intensity}px`);
 
-    const hint = document.createElement('div');
-    hint.className = 'blur-zone-remove-hint';
-    hint.textContent = 'Click to remove';
-    zone.appendChild(hint);
+    const zoneToolbar = document.createElement('div');
+    zoneToolbar.className = 'zone-toolbar';
 
-    zone.addEventListener('click', function(e) {
+    const pinBtn = document.createElement('button');
+    pinBtn.className = 'zone-toolbar-btn';
+    pinBtn.textContent = zoneData.pinned ? 'Unpin' : 'Pin';
+    pinBtn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      zoneData.pinned = !zoneData.pinned;
+      if (zoneData.pinned) {
+        zone.style.position = 'absolute';
+        pinBtn.textContent = 'Unpin';
+      } else {
+        const rect = zone.getBoundingClientRect();
+        zone.style.position = 'fixed';
+        zone.style.left = rect.left + 'px';
+        zone.style.top = rect.top + 'px';
+        pinBtn.textContent = 'Pin';
+      }
+    });
+
+    const removeBtn = document.createElement('button');
+    removeBtn.className = 'zone-toolbar-btn danger';
+    removeBtn.textContent = 'Remove';
+    removeBtn.addEventListener('click', function(e) {
       e.stopPropagation();
       const index = blurZones.indexOf(zoneData);
       if (index > -1) {
@@ -683,6 +729,10 @@
       }
       zone.remove();
     });
+
+    zoneToolbar.appendChild(pinBtn);
+    zoneToolbar.appendChild(removeBtn);
+    zone.appendChild(zoneToolbar);
 
     zoneData.element = zone;
     document.body.appendChild(zone);
