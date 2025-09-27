@@ -1,19 +1,32 @@
 (function() {
   'use strict';
 
-  const phoneRegex = /(\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}|\d{3}[-.\s]\d{3}[-.\s]\d{4}|\(\d{3}\)\s?\d{3}[-.\s]\d{4}/g;
+  const patterns = {
+    phone: /(\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}|\d{3}[-.\s]\d{3}[-.\s]\d{4}|\(\d{3}\)\s?\d{3}[-.\s]\d{4}/g,
+    ssn: /\b\d{3}-\d{2}-\d{4}\b/g,
+    email: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g,
+    dollar: /\$\d{1,3}(?:,\d{3})*(?:\.\d{2})?|\$\d+(?:\.\d{2})?/g
+  };
+
+  let settings = {
+    phone: true,
+    ssn: true,
+    email: true,
+    dollar: true
+  };
+
   const processedNodes = new WeakSet();
 
   function injectStyles() {
     const style = document.createElement('style');
     style.textContent = `
-      .phone-blur {
+      .blur-item {
         filter: blur(5px);
         cursor: pointer;
         transition: filter 0.2s;
         display: inline-block;
       }
-      .phone-blur:hover {
+      .blur-item:hover {
         filter: blur(3px);
       }
     `;
@@ -28,12 +41,44 @@
 
     const tagName = parent.tagName.toLowerCase();
     if (['script', 'style', 'noscript', 'iframe'].includes(tagName)) return false;
-    if (parent.classList.contains('phone-blur')) return false;
+    if (parent.classList.contains('blur-item')) return false;
 
     return true;
   }
 
-  function blurPhoneNumbers(rootNode) {
+  function getAllMatches(text) {
+    const allMatches = [];
+
+    Object.keys(patterns).forEach(type => {
+      if (!settings[type]) return;
+
+      const regex = new RegExp(patterns[type].source, patterns[type].flags);
+      let match;
+      while ((match = regex.exec(text)) !== null) {
+        allMatches.push({
+          type,
+          text: match[0],
+          index: match.index
+        });
+      }
+    });
+
+    allMatches.sort((a, b) => a.index - b.index);
+
+    const nonOverlapping = [];
+    let lastEnd = -1;
+
+    allMatches.forEach(match => {
+      if (match.index >= lastEnd) {
+        nonOverlapping.push(match);
+        lastEnd = match.index + match.text.length;
+      }
+    });
+
+    return nonOverlapping;
+  }
+
+  function blurSensitiveInfo(rootNode) {
     const walker = document.createTreeWalker(
       rootNode,
       NodeFilter.SHOW_TEXT,
@@ -49,43 +94,38 @@
     const nodesToProcess = [];
     let node;
     while (node = walker.nextNode()) {
-      if (phoneRegex.test(node.textContent)) {
-        nodesToProcess.push(node);
+      const matches = getAllMatches(node.textContent);
+      if (matches.length > 0) {
+        nodesToProcess.push({ node, matches });
       }
     }
 
-    nodesToProcess.forEach(textNode => {
+    nodesToProcess.forEach(({ node: textNode, matches }) => {
       processedNodes.add(textNode);
       const text = textNode.textContent;
-      const matches = [...text.matchAll(phoneRegex)];
-
-      if (matches.length === 0) return;
-
       const fragment = document.createDocumentFragment();
       let lastIndex = 0;
 
       matches.forEach(match => {
-        const phoneNumber = match[0];
-        const matchIndex = match.index;
-
-        if (matchIndex > lastIndex) {
+        if (match.index > lastIndex) {
           fragment.appendChild(
-            document.createTextNode(text.slice(lastIndex, matchIndex))
+            document.createTextNode(text.slice(lastIndex, match.index))
           );
         }
 
         const span = document.createElement('span');
-        span.className = 'phone-blur';
-        span.textContent = phoneNumber;
+        span.className = 'blur-item';
+        span.textContent = match.text;
+        span.dataset.type = match.type;
         span.addEventListener('click', function(e) {
           e.stopPropagation();
           this.style.filter = 'none';
           this.style.cursor = 'default';
-          this.classList.remove('phone-blur');
+          this.classList.remove('blur-item');
         });
 
         fragment.appendChild(span);
-        lastIndex = matchIndex + phoneNumber.length;
+        lastIndex = match.index + match.text.length;
       });
 
       if (lastIndex < text.length) {
@@ -101,9 +141,9 @@
       mutations.forEach((mutation) => {
         mutation.addedNodes.forEach((node) => {
           if (node.nodeType === Node.ELEMENT_NODE) {
-            blurPhoneNumbers(node);
+            blurSensitiveInfo(node);
           } else if (node.nodeType === Node.TEXT_NODE) {
-            blurPhoneNumbers(node.parentElement);
+            blurSensitiveInfo(node.parentElement);
           }
         });
       });
@@ -115,7 +155,25 @@
     });
   }
 
-  injectStyles();
-  blurPhoneNumbers(document.body);
-  setupObserver();
+  function init() {
+    chrome.storage.sync.get(settings, (loadedSettings) => {
+      settings = loadedSettings;
+      injectStyles();
+      blurSensitiveInfo(document.body);
+      setupObserver();
+    });
+  }
+
+  chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+    if (request.action === 'updateSettings') {
+      settings = request.settings;
+      location.reload();
+    }
+  });
+
+  if (document.body) {
+    init();
+  } else {
+    document.addEventListener('DOMContentLoaded', init);
+  }
 })();
