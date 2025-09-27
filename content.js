@@ -61,8 +61,7 @@
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
         backdrop-filter: blur(10px);
       }
-      .unblurred-item:hover .reblur-btn,
-      .reblur-btn:hover {
+      .reblur-btn.visible {
         opacity: 1;
         pointer-events: auto;
       }
@@ -85,6 +84,11 @@
         align-items: center;
         gap: 12px;
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        cursor: move;
+        user-select: none;
+      }
+      .blur-toolbar.dragging {
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
       }
       .blur-toolbar-btn {
         background: #007bff;
@@ -230,15 +234,35 @@
           const reblurBtn = document.createElement('button');
           reblurBtn.className = 'reblur-btn';
           reblurBtn.textContent = 'Reblur';
+          let hideTimeout = null;
+
+          const showButton = () => {
+            clearTimeout(hideTimeout);
+            reblurBtn.classList.add('visible');
+          };
+
+          const hideButton = () => {
+            clearTimeout(hideTimeout);
+            hideTimeout = setTimeout(() => {
+              reblurBtn.classList.remove('visible');
+            }, 2000);
+          };
+
           reblurBtn.addEventListener('click', function(e) {
             e.stopPropagation();
             e.preventDefault();
+            clearTimeout(hideTimeout);
             span.style.filter = '';
             span.style.cursor = '';
             span.classList.remove('unblurred-item');
             span.classList.add('blur-item');
             reblurBtn.remove();
           });
+
+          span.addEventListener('mouseenter', showButton);
+          span.addEventListener('mouseleave', hideButton);
+          reblurBtn.addEventListener('mouseenter', showButton);
+          reblurBtn.addEventListener('mouseleave', hideButton);
 
           this.appendChild(reblurBtn);
         });
@@ -297,10 +321,22 @@
           el.style.cursor = '';
         }
       });
+      customBlurs.forEach((data, elementId) => {
+        const element = data.element;
+        if (element && element.isConnected) {
+          element.style.filter = `blur(${data.intensity}px)`;
+        }
+      });
       blursHidden = false;
     } else {
       document.querySelectorAll('[data-blurrable="true"]').forEach(el => {
         el.style.filter = 'none';
+      });
+      customBlurs.forEach((data, elementId) => {
+        const element = data.element;
+        if (element && element.isConnected) {
+          element.style.filter = 'none';
+        }
       });
       blursHidden = true;
     }
@@ -330,6 +366,34 @@
       blurIntensity = parseFloat(e.target.value);
       valueDisplay.textContent = `${blurIntensity}px`;
       applyCustomBlurs();
+    });
+
+    let isDragging = false;
+    let currentX, currentY, initialX, initialY;
+
+    toolbar.addEventListener('mousedown', (e) => {
+      if (e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT') return;
+      isDragging = true;
+      toolbar.classList.add('dragging');
+      initialX = e.clientX - (toolbar.offsetLeft || 0);
+      initialY = e.clientY - (toolbar.offsetTop || 0);
+    });
+
+    document.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      e.preventDefault();
+      currentX = e.clientX - initialX;
+      currentY = e.clientY - initialY;
+      toolbar.style.left = currentX + 'px';
+      toolbar.style.top = currentY + 'px';
+      toolbar.style.right = 'auto';
+    });
+
+    document.addEventListener('mouseup', () => {
+      if (isDragging) {
+        isDragging = false;
+        toolbar.classList.remove('dragging');
+      }
     });
   }
 
@@ -377,6 +441,17 @@
       element.classList.remove('custom-blur-element');
       element.style.filter = '';
     } else {
+      const removeBlurHandler = function(e) {
+        e.stopPropagation();
+        e.preventDefault();
+        const elemId = generateElementId(this);
+        customBlurs.delete(elemId);
+        this.classList.remove('custom-blur-element');
+        this.style.filter = '';
+        this.removeEventListener('click', removeBlurHandler);
+      };
+
+      element.addEventListener('click', removeBlurHandler);
       customBlurs.set(elementId, { element, intensity: blurIntensity });
       element.classList.add('custom-blur-element');
       element.style.filter = `blur(${blurIntensity}px)`;
