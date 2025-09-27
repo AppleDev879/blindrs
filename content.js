@@ -15,7 +15,7 @@
     dollar: true
   };
 
-  const processedNodes = new WeakSet();
+  let processedNodes = new WeakSet();
 
   function injectStyles() {
     const style = document.createElement('style');
@@ -157,6 +157,20 @@
     });
   }
 
+  function removeAllBlurs() {
+    const blurSpans = document.querySelectorAll('.blur-item');
+    blurSpans.forEach(span => {
+      const textNode = document.createTextNode(span.textContent);
+      span.parentNode.replaceChild(textNode, span);
+    });
+  }
+
+  function reapplyBlurs() {
+    removeAllBlurs();
+    processedNodes = new WeakSet();
+    blurSensitiveInfo(document.body);
+  }
+
   function init() {
     chrome.storage.sync.get(settings, (loadedSettings) => {
       settings = loadedSettings;
@@ -169,7 +183,7 @@
   chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     if (request.action === 'updateSettings') {
       settings = request.settings;
-      location.reload();
+      reapplyBlurs();
     }
   });
 
