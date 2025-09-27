@@ -28,13 +28,9 @@
     const style = document.createElement('style');
     style.textContent = `
       .blur-item {
-        filter: blur(5px);
         cursor: pointer;
         transition: filter 0.2s;
         display: inline-block;
-      }
-      .blur-item:hover {
-        filter: blur(3px);
       }
       .unblurred-item {
         position: relative;
@@ -238,6 +234,7 @@
         span.textContent = match.text;
         span.dataset.type = match.type;
         span.dataset.blurrable = 'true';
+        span.style.filter = `blur(${blurIntensity}px)`;
 
         span.addEventListener('click', function(e) {
           e.stopPropagation();
@@ -331,7 +328,7 @@
   function toggleAllBlurs() {
     if (blursHidden) {
       document.querySelectorAll('[data-blurrable="true"]').forEach(el => {
-        el.style.filter = '';
+        el.style.filter = `blur(${blurIntensity}px)`;
         if (!el.classList.contains('blur-item')) {
           el.classList.add('blur-item');
           el.style.cursor = '';
@@ -381,6 +378,9 @@
     slider.addEventListener('input', (e) => {
       blurIntensity = parseFloat(e.target.value);
       valueDisplay.textContent = `${blurIntensity}px`;
+      document.querySelectorAll('.blur-item').forEach(el => {
+        el.style.filter = `blur(${blurIntensity}px)`;
+      });
       applyCustomBlurs();
     });
 
