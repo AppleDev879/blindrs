@@ -127,6 +127,22 @@
         outline: 3px solid #007bff !important;
         outline-offset: 2px;
         cursor: crosshair !important;
+        animation: borderSnap 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+      @keyframes borderSnap {
+        0% {
+          outline-width: 0px;
+          outline-offset: 8px;
+          opacity: 0;
+        }
+        50% {
+          outline-width: 4px;
+        }
+        100% {
+          outline-width: 3px;
+          outline-offset: 2px;
+          opacity: 1;
+        }
       }
       .custom-blur-element {
         transition: filter 0.2s;
@@ -420,6 +436,9 @@
 
   function highlightElement(e) {
     if (e.target.closest('.blur-toolbar')) return;
+    if (e.target.classList.contains('blur-item')) return;
+    if (e.target.classList.contains('custom-blur-element')) return;
+    if (e.target.classList.contains('unblurred-item')) return;
     e.target.classList.add('element-highlight');
   }
 
@@ -429,6 +448,8 @@
 
   function selectElement(e) {
     if (e.target.closest('.blur-toolbar')) return;
+    if (e.target.classList.contains('blur-item')) return;
+    if (e.target.classList.contains('unblurred-item')) return;
     e.preventDefault();
     e.stopPropagation();
 
