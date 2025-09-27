@@ -67,6 +67,30 @@
     input:checked + .slider:before {
       transform: translateX(20px);
     }
+    .shortcut-section {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 2px solid #eee;
+    }
+    .shortcut-info {
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 8px;
+    }
+    .shortcut-btn {
+      width: 100%;
+      padding: 8px;
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .shortcut-btn:hover {
+      background: #0056b3;
+    }
   </style>
 </head>
 <body>
@@ -110,6 +134,14 @@
       <input type="checkbox" id="creditCardToggle">
       <span class="slider"></span>
     </label>
+  </div>
+
+  <div class="shortcut-section">
+    <div class="shortcut-info">
+      <strong>Toggle Blurs Shortcut:</strong>
+      <div id="shortcutDisplay">Ctrl+Shift+X (Cmd+Shift+X on Mac)</div>
+    </div>
+    <button id="customizeShortcut" class="shortcut-btn">Customize Keyboard Shortcut</button>
   </div>
 
   <script src="popup.js"></script>

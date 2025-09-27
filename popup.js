@@ -34,10 +34,27 @@ function saveSettings() {
   });
 }
 
-document.addEventListener('DOMContentLoaded', loadSettings);
+function loadShortcut() {
+  chrome.commands.getAll((commands) => {
+    const toggleCommand = commands.find(cmd => cmd.name === 'toggle-blurs');
+    if (toggleCommand && toggleCommand.shortcut) {
+      document.getElementById('shortcutDisplay').textContent = toggleCommand.shortcut;
+    }
+  });
+}
+
+function openShortcutsPage() {
+  chrome.tabs.create({ url: 'chrome://extensions/shortcuts' });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadSettings();
+  loadShortcut();
+});
 
 document.getElementById('phoneToggle').addEventListener('change', saveSettings);
 document.getElementById('ssnToggle').addEventListener('change', saveSettings);
 document.getElementById('emailToggle').addEventListener('change', saveSettings);
 document.getElementById('dollarToggle').addEventListener('change', saveSettings);
 document.getElementById('creditCardToggle').addEventListener('change', saveSettings);
+document.getElementById('customizeShortcut').addEventListener('click', openShortcutsPage);
