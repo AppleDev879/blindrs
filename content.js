@@ -20,8 +20,10 @@
   let processedNodes = new WeakSet();
   let blursHidden = false;
   let customBlurs = new Map();
+  let blurZones = [];
   let blurIntensity = 5;
   let pickerActive = false;
+  let zoneDrawingActive = false;
   let toolbar = null;
 
   function injectStyles() {
@@ -142,6 +144,52 @@
       }
       .custom-blur-element {
         transition: filter 0.2s;
+      }
+      .zone-drawing-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        cursor: crosshair;
+        z-index: 999998;
+      }
+      .zone-selection-box {
+        position: fixed;
+        border: 2px dashed #007bff;
+        background: rgba(0, 123, 255, 0.1);
+        pointer-events: none;
+        z-index: 999998;
+      }
+      .blur-zone {
+        position: absolute;
+        background: rgba(200, 200, 200, 0.3);
+        backdrop-filter: blur(var(--zone-blur-intensity, 10px));
+        cursor: pointer;
+        transition: backdrop-filter 0.2s, outline 0.2s;
+        z-index: 9999;
+      }
+      .blur-zone:hover {
+        outline: 2px solid #dc3545;
+        outline-offset: -2px;
+      }
+      .blur-zone-remove-hint {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(220, 53, 69, 0.9);
+        color: white;
+        padding: 8px 16px;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 500;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s;
+      }
+      .blur-zone:hover .blur-zone-remove-hint {
+        opacity: 1;
       }
     `;
     document.head.appendChild(style);
@@ -340,6 +388,11 @@
           element.style.filter = `blur(${data.intensity}px)`;
         }
       });
+      blurZones.forEach(zone => {
+        if (zone.element && zone.element.isConnected) {
+          zone.element.style.display = '';
+        }
+      });
       blursHidden = false;
     } else {
       document.querySelectorAll('[data-blurrable="true"]').forEach(el => {
@@ -349,6 +402,11 @@
         const element = data.element;
         if (element && element.isConnected) {
           element.style.filter = 'none';
+        }
+      });
+      blurZones.forEach(zone => {
+        if (zone.element && zone.element.isConnected) {
+          zone.element.style.display = 'none';
         }
       });
       blursHidden = true;
@@ -362,6 +420,7 @@
     toolbar.className = 'blur-toolbar';
     toolbar.innerHTML = `
       <button class="blur-toolbar-btn" id="pickElementBtn">Pick Element</button>
+      <button class="blur-toolbar-btn" id="drawZoneBtn">Draw Zone</button>
       <span class="blur-intensity-label">Blur Intensity</span>
       <input type="range" class="blur-intensity-slider" id="blurIntensitySlider" min="1" max="20" value="${blurIntensity}" step="0.5">
       <span class="blur-intensity-value" id="blurIntensityValue">${blurIntensity}px</span>
@@ -370,10 +429,12 @@
     document.body.appendChild(toolbar);
 
     const pickBtn = toolbar.querySelector('#pickElementBtn');
+    const drawZoneBtn = toolbar.querySelector('#drawZoneBtn');
     const slider = toolbar.querySelector('#blurIntensitySlider');
     const valueDisplay = toolbar.querySelector('#blurIntensityValue');
 
     pickBtn.addEventListener('click', toggleElementPicker);
+    drawZoneBtn.addEventListener('click', toggleZoneDrawing);
 
     slider.addEventListener('input', (e) => {
       blurIntensity = parseFloat(e.target.value);
@@ -382,6 +443,7 @@
         el.style.filter = `blur(${blurIntensity}px)`;
       });
       applyCustomBlurs();
+      updateBlurZonesIntensity();
     });
 
     let isDragging = false;
@@ -504,6 +566,133 @@
         data.intensity = blurIntensity;
       } else {
         customBlurs.delete(elementId);
+      }
+    });
+  }
+
+  function toggleZoneDrawing() {
+    const drawZoneBtn = document.getElementById('drawZoneBtn');
+    zoneDrawingActive = !zoneDrawingActive;
+
+    if (zoneDrawingActive) {
+      if (pickerActive) {
+        toggleElementPicker();
+      }
+      drawZoneBtn.classList.add('active');
+      drawZoneBtn.textContent = 'Drawing...';
+      startZoneDrawing();
+    } else {
+      drawZoneBtn.classList.remove('active');
+      drawZoneBtn.textContent = 'Draw Zone';
+    }
+  }
+
+  function startZoneDrawing() {
+    const overlay = document.createElement('div');
+    overlay.className = 'zone-drawing-overlay';
+    document.body.appendChild(overlay);
+
+    let startX, startY, selectionBox;
+    let isDrawing = false;
+
+    const handleMouseDown = (e) => {
+      if (e.target.closest('.blur-toolbar')) return;
+      isDrawing = true;
+      startX = e.pageX;
+      startY = e.pageY;
+
+      selectionBox = document.createElement('div');
+      selectionBox.className = 'zone-selection-box';
+      selectionBox.style.left = e.clientX + 'px';
+      selectionBox.style.top = e.clientY + 'px';
+      selectionBox.style.width = '0px';
+      selectionBox.style.height = '0px';
+      document.body.appendChild(selectionBox);
+    };
+
+    const handleMouseMove = (e) => {
+      if (!isDrawing) return;
+
+      const currentX = e.clientX;
+      const currentY = e.clientY;
+      const startClientX = startX - window.scrollX;
+      const startClientY = startY - window.scrollY;
+
+      const width = Math.abs(currentX - startClientX);
+      const height = Math.abs(currentY - startClientY);
+      const left = Math.min(currentX, startClientX);
+      const top = Math.min(currentY, startClientY);
+
+      selectionBox.style.left = left + 'px';
+      selectionBox.style.top = top + 'px';
+      selectionBox.style.width = width + 'px';
+      selectionBox.style.height = height + 'px';
+    };
+
+    const handleMouseUp = (e) => {
+      if (!isDrawing) return;
+      isDrawing = false;
+
+      const endX = e.pageX;
+      const endY = e.pageY;
+
+      const width = Math.abs(endX - startX);
+      const height = Math.abs(endY - startY);
+
+      if (width > 20 && height > 20) {
+        const zoneData = {
+          left: Math.min(startX, endX),
+          top: Math.min(startY, endY),
+          width: width,
+          height: height,
+          intensity: blurIntensity
+        };
+        blurZones.push(zoneData);
+        createBlurZone(zoneData);
+      }
+
+      selectionBox.remove();
+      overlay.remove();
+      toggleZoneDrawing();
+    };
+
+    overlay.addEventListener('mousedown', handleMouseDown);
+    overlay.addEventListener('mousemove', handleMouseMove);
+    overlay.addEventListener('mouseup', handleMouseUp);
+  }
+
+  function createBlurZone(zoneData) {
+    const zone = document.createElement('div');
+    zone.className = 'blur-zone';
+    zone.style.left = zoneData.left + 'px';
+    zone.style.top = zoneData.top + 'px';
+    zone.style.width = zoneData.width + 'px';
+    zone.style.height = zoneData.height + 'px';
+    zone.style.setProperty('--zone-blur-intensity', `${zoneData.intensity}px`);
+
+    const hint = document.createElement('div');
+    hint.className = 'blur-zone-remove-hint';
+    hint.textContent = 'Click to remove';
+    zone.appendChild(hint);
+
+    zone.addEventListener('click', function(e) {
+      e.stopPropagation();
+      const index = blurZones.indexOf(zoneData);
+      if (index > -1) {
+        blurZones.splice(index, 1);
+      }
+      zone.remove();
+    });
+
+    zoneData.element = zone;
+    document.body.appendChild(zone);
+  }
+
+  function updateBlurZonesIntensity() {
+    blurZones.forEach(zone => {
+      zone.intensity = blurIntensity;
+      if (zone.element && zone.element.isConnected) {
+        zone.element.style.setProperty('--zone-blur-intensity', `${blurIntensity}px`);
       }
     });
   }
