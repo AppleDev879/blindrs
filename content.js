@@ -20,6 +20,7 @@
 
   let processedNodes = new WeakSet();
   let processedInputs = new WeakSet();
+  let blursHidden = false;
 
   function injectStyles() {
     const style = document.createElement('style');
@@ -292,6 +293,26 @@
     blurUsernameInputs(document.body);
   }
 
+  function toggleAllBlurs() {
+    if (blursHidden) {
+      document.querySelectorAll('.blur-item, input.blur-input').forEach(el => {
+        el.style.display = '';
+      });
+      document.querySelectorAll('.unblurred-item').forEach(el => {
+        el.style.display = '';
+      });
+      blursHidden = false;
+    } else {
+      document.querySelectorAll('.blur-item, input.blur-input').forEach(el => {
+        el.style.display = 'none';
+      });
+      document.querySelectorAll('.unblurred-item').forEach(el => {
+        el.style.display = 'none';
+      });
+      blursHidden = true;
+    }
+  }
+
   function init() {
     chrome.storage.sync.get(settings, (loadedSettings) => {
       settings = loadedSettings;
@@ -306,6 +327,8 @@
     if (request.action === 'updateSettings') {
       settings = request.settings;
       reapplyBlurs();
+    } else if (request.action === 'toggleAllBlurs') {
+      toggleAllBlurs();
     }
   });
 
