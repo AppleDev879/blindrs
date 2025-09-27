@@ -38,37 +38,6 @@
         position: relative;
         display: inline-block;
       }
-      .reblur-btn {
-        position: absolute;
-        top: -35px;
-        left: 50%;
-        transform: translateX(-50%);
-        background: rgba(0, 0, 0, 0.85);
-        color: white;
-        border: none;
-        border-radius: 8px;
-        padding: 6px 12px;
-        font-size: 13px;
-        font-weight: 500;
-        cursor: pointer;
-        white-space: nowrap;
-        z-index: 10000;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.2s, background 0.15s;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-        backdrop-filter: blur(10px);
-      }
-      .reblur-btn.visible {
-        opacity: 1;
-        pointer-events: auto;
-      }
-      .reblur-btn:hover {
-        background: rgba(60, 60, 60, 0.9);
-      }
-      .reblur-btn:active {
-        transform: translateX(-50%) scale(0.95);
-      }
       .blur-toolbar {
         position: fixed;
         top: 20px;
@@ -311,46 +280,18 @@
 
         span.addEventListener('click', function(e) {
           e.stopPropagation();
-          e.preventDefault();
-          this.style.filter = 'none';
-          this.style.cursor = 'default';
-          this.classList.remove('blur-item');
-          this.classList.add('unblurred-item');
-
-          const reblurBtn = document.createElement('button');
-          reblurBtn.className = 'reblur-btn';
-          reblurBtn.textContent = 'Reblur';
-          let hideTimeout = null;
-
-          const showButton = () => {
-            clearTimeout(hideTimeout);
-            reblurBtn.classList.add('visible');
-          };
-
-          const hideButton = () => {
-            clearTimeout(hideTimeout);
-            hideTimeout = setTimeout(() => {
-              reblurBtn.classList.remove('visible');
-            }, 2000);
-          };
-
-          reblurBtn.addEventListener('click', function(e) {
-            e.stopPropagation();
+          if (this.classList.contains('blur-item')) {
             e.preventDefault();
-            clearTimeout(hideTimeout);
-            span.style.filter = '';
-            span.style.cursor = '';
-            span.classList.remove('unblurred-item');
-            span.classList.add('blur-item');
-            reblurBtn.remove();
-          });
-
-          span.addEventListener('mouseenter', showButton);
-          span.addEventListener('mouseleave', hideButton);
-          reblurBtn.addEventListener('mouseenter', showButton);
-          reblurBtn.addEventListener('mouseleave', hideButton);
-
-          this.appendChild(reblurBtn);
+            this.style.filter = 'none';
+            this.style.cursor = 'default';
+            this.classList.remove('blur-item');
+            this.classList.add('unblurred-item');
+          } else {
+            this.style.filter = `blur(${blurIntensity}px)`;
+            this.style.cursor = 'pointer';
+            this.classList.remove('unblurred-item');
+            this.classList.add('blur-item');
+          }
         });
 
         fragment.appendChild(span);
