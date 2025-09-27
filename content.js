@@ -14,12 +14,10 @@
     ssn: true,
     email: true,
     dollar: true,
-    creditCard: true,
-    username: true
+    creditCard: true
   };
 
   let processedNodes = new WeakSet();
-  let processedInputs = new WeakSet();
   let blursHidden = false;
 
   function injectStyles() {
@@ -32,14 +30,6 @@
         display: inline-block;
       }
       .blur-item:hover {
-        filter: blur(3px);
-      }
-      input.blur-input {
-        filter: blur(5px);
-        cursor: pointer;
-        transition: filter 0.2s;
-      }
-      input.blur-input:hover {
         filter: blur(3px);
       }
     `;
@@ -159,7 +149,6 @@
         mutation.addedNodes.forEach((node) => {
           if (node.nodeType === Node.ELEMENT_NODE) {
             blurSensitiveInfo(node);
-            blurUsernameInputs(node);
           } else if (node.nodeType === Node.TEXT_NODE && node.parentElement) {
             blurSensitiveInfo(node.parentElement);
           }
@@ -173,79 +162,28 @@
     });
   }
 
-  function isUsernameInput(input) {
-    if (!input || input.tagName !== 'INPUT') return false;
-    if (input.type === 'password' || input.type === 'hidden') return false;
-
-    const name = (input.name || '').toLowerCase();
-    const id = (input.id || '').toLowerCase();
-    const autocomplete = (input.getAttribute('autocomplete') || '').toLowerCase();
-    const placeholder = (input.placeholder || '').toLowerCase();
-
-    const usernamePatterns = ['username', 'user', 'login', 'account'];
-    return usernamePatterns.some(pattern =>
-      name.includes(pattern) ||
-      id.includes(pattern) ||
-      autocomplete.includes(pattern) ||
-      placeholder.includes(pattern)
-    );
-  }
-
-  function blurUsernameInputs(rootNode = document.body) {
-    if (!settings.username) return;
-    if (!rootNode || !rootNode.querySelectorAll) return;
-
-    const inputs = rootNode.querySelectorAll('input');
-    inputs.forEach(input => {
-      if (processedInputs.has(input)) return;
-      if (!isUsernameInput(input)) return;
-      if (!input.value) return;
-
-      processedInputs.add(input);
-      input.classList.add('blur-input');
-
-      input.addEventListener('click', function handleClick(e) {
-        e.stopPropagation();
-        e.preventDefault();
-        this.style.filter = 'none';
-        this.style.cursor = 'default';
-        this.classList.remove('blur-input');
-        this.removeEventListener('click', handleClick);
-      });
-    });
-  }
-
   function removeAllBlurs() {
     const blurSpans = document.querySelectorAll('.blur-item');
     blurSpans.forEach(span => {
       const textNode = document.createTextNode(span.textContent);
       span.parentNode.replaceChild(textNode, span);
     });
-
-    const blurInputs = document.querySelectorAll('input.blur-input');
-    blurInputs.forEach(input => {
-      input.classList.remove('blur-input');
-      input.style.filter = '';
-      input.style.cursor = '';
-    });
   }
 
   function reapplyBlurs() {
     removeAllBlurs();
     processedNodes = new WeakSet();
-    processedInputs = new WeakSet();
     blurSensitiveInfo(document.body);
-    blurUsernameInputs(document.body);
   }
 
   function toggleAllBlurs() {
     if (blursHidden) {
-      document.querySelectorAll('.blur-item, input.blur-input').forEach(el => {
+      document.querySelectorAll('.blur-item').forEach(el => {
         el.style.display = '';
       });
       blursHidden = false;
     } else {
-      document.querySelectorAll('.blur-item, input.blur-input').forEach(el => {
+      document.querySelectorAll('.blur-item').forEach(el => {
         el.style.display = 'none';
       });
       blursHidden = true;
@@ -257,7 +195,6 @@
       settings = loadedSettings;
       injectStyles();
       blurSensitiveInfo(document.body);
-      blurUsernameInputs(document.body);
       setupObserver();
     });
   }

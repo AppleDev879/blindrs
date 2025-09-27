@@ -14,8 +14,8 @@
   "commands": {
     "toggle-blurs": {
       "suggested_key": {
-        "default": "Ctrl+Shift+B",
-        "mac": "Command+Shift+B"
+        "default": "Ctrl+Shift+X",
+        "mac": "Command+Shift+X"
       },
       "description": "Toggle all blurs on/off"
     }
