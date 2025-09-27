@@ -451,6 +451,8 @@
         toolbar.classList.remove('dragging');
       }
     });
+
+    updatePowerButtonState();
   }
 
   function toggleElementPicker() {
