@@ -41,6 +41,35 @@
       input.blur-input:hover {
         filter: blur(3px);
       }
+      .unblurred-item {
+        position: relative;
+        display: inline-block;
+      }
+      .reblur-btn {
+        position: absolute;
+        top: -25px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #333;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        padding: 4px 8px;
+        font-size: 11px;
+        cursor: pointer;
+        white-space: nowrap;
+        z-index: 10000;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s;
+      }
+      .unblurred-item:hover .reblur-btn {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .reblur-btn:hover {
+        background: #555;
+      }
     `;
     document.head.appendChild(style);
   }
@@ -131,11 +160,28 @@
         span.className = 'blur-item';
         span.textContent = match.text;
         span.dataset.type = match.type;
+
         span.addEventListener('click', function(e) {
           e.stopPropagation();
+          e.preventDefault();
           this.style.filter = 'none';
           this.style.cursor = 'default';
           this.classList.remove('blur-item');
+          this.classList.add('unblurred-item');
+
+          const reblurBtn = document.createElement('button');
+          reblurBtn.className = 'reblur-btn';
+          reblurBtn.textContent = 'Reblur';
+          reblurBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            span.style.filter = '';
+            span.style.cursor = '';
+            span.classList.remove('unblurred-item');
+            span.classList.add('blur-item');
+            reblurBtn.remove();
+          });
+
+          this.appendChild(reblurBtn);
         });
 
         fragment.appendChild(span);
@@ -201,7 +247,9 @@
       processedInputs.add(input);
       input.classList.add('blur-input');
 
-      input.addEventListener('click', function handleClick() {
+      input.addEventListener('click', function handleClick(e) {
+        e.stopPropagation();
+        e.preventDefault();
         this.style.filter = 'none';
         this.style.cursor = 'default';
         this.classList.remove('blur-input');
