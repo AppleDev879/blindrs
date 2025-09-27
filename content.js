@@ -19,6 +19,10 @@
 
   let processedNodes = new WeakSet();
   let blursHidden = false;
+  let customBlurs = new Map();
+  let blurIntensity = 5;
+  let pickerActive = false;
+  let toolbar = null;
 
   function injectStyles() {
     const style = document.createElement('style');
@@ -67,6 +71,61 @@
       }
       .reblur-btn:active {
         transform: translateX(-50%) scale(0.95);
+      }
+      .blur-toolbar {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        padding: 12px 16px;
+        z-index: 999999;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      }
+      .blur-toolbar-btn {
+        background: #007bff;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        padding: 8px 12px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+      .blur-toolbar-btn:hover {
+        background: #0056b3;
+      }
+      .blur-toolbar-btn.active {
+        background: #28a745;
+      }
+      .blur-intensity-label {
+        font-size: 13px;
+        color: #666;
+        font-weight: 500;
+      }
+      .blur-intensity-slider {
+        width: 150px;
+        cursor: pointer;
+      }
+      .blur-intensity-value {
+        font-size: 13px;
+        color: #333;
+        font-weight: 600;
+        min-width: 35px;
+        text-align: right;
+      }
+      .element-highlight {
+        outline: 3px solid #007bff !important;
+        outline-offset: 2px;
+        cursor: crosshair !important;
+      }
+      .custom-blur-element {
+        transition: filter 0.2s;
       }
     `;
     document.head.appendChild(style);
@@ -247,12 +306,119 @@
     }
   }
 
+  function createToolbar() {
+    if (toolbar) return;
+
+    toolbar = document.createElement('div');
+    toolbar.className = 'blur-toolbar';
+    toolbar.innerHTML = `
+      <button class="blur-toolbar-btn" id="pickElementBtn">Pick Element</button>
+      <span class="blur-intensity-label">Blur Intensity</span>
+      <input type="range" class="blur-intensity-slider" id="blurIntensitySlider" min="1" max="20" value="${blurIntensity}" step="0.5">
+      <span class="blur-intensity-value" id="blurIntensityValue">${blurIntensity}px</span>
+    `;
+
+    document.body.appendChild(toolbar);
+
+    const pickBtn = toolbar.querySelector('#pickElementBtn');
+    const slider = toolbar.querySelector('#blurIntensitySlider');
+    const valueDisplay = toolbar.querySelector('#blurIntensityValue');
+
+    pickBtn.addEventListener('click', toggleElementPicker);
+
+    slider.addEventListener('input', (e) => {
+      blurIntensity = parseFloat(e.target.value);
+      valueDisplay.textContent = `${blurIntensity}px`;
+      applyCustomBlurs();
+    });
+  }
+
+  function toggleElementPicker() {
+    const pickBtn = document.getElementById('pickElementBtn');
+    pickerActive = !pickerActive;
+
+    if (pickerActive) {
+      pickBtn.classList.add('active');
+      pickBtn.textContent = 'Click Element';
+      document.body.style.cursor = 'crosshair';
+      document.addEventListener('mouseover', highlightElement);
+      document.addEventListener('mouseout', removeHighlight);
+      document.addEventListener('click', selectElement, true);
+    } else {
+      pickBtn.classList.remove('active');
+      pickBtn.textContent = 'Pick Element';
+      document.body.style.cursor = '';
+      document.removeEventListener('mouseover', highlightElement);
+      document.removeEventListener('mouseout', removeHighlight);
+      document.removeEventListener('click', selectElement, true);
+    }
+  }
+
+  function highlightElement(e) {
+    if (e.target.closest('.blur-toolbar')) return;
+    e.target.classList.add('element-highlight');
+  }
+
+  function removeHighlight(e) {
+    e.target.classList.remove('element-highlight');
+  }
+
+  function selectElement(e) {
+    if (e.target.closest('.blur-toolbar')) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    const element = e.target;
+    element.classList.remove('element-highlight');
+
+    const elementId = generateElementId(element);
+    if (customBlurs.has(elementId)) {
+      customBlurs.delete(elementId);
+      element.classList.remove('custom-blur-element');
+      element.style.filter = '';
+    } else {
+      customBlurs.set(elementId, { element, intensity: blurIntensity });
+      element.classList.add('custom-blur-element');
+      element.style.filter = `blur(${blurIntensity}px)`;
+    }
+
+    toggleElementPicker();
+  }
+
+  function generateElementId(element) {
+    if (element.id) return `id-${element.id}`;
+    const path = [];
+    while (element && element.nodeType === Node.ELEMENT_NODE) {
+      let selector = element.nodeName.toLowerCase();
+      if (element.className) {
+        selector += '.' + Array.from(element.classList).join('.');
+      }
+      path.unshift(selector);
+      element = element.parentNode;
+      if (path.length > 5) break;
+    }
+    return path.join('>');
+  }
+
+  function applyCustomBlurs() {
+    customBlurs.forEach((data, elementId) => {
+      const element = data.element;
+      if (element && element.isConnected) {
+        element.style.filter = `blur(${blurIntensity}px)`;
+        data.intensity = blurIntensity;
+      } else {
+        customBlurs.delete(elementId);
+      }
+    });
+  }
+
   function init() {
     chrome.storage.sync.get(settings, (loadedSettings) => {
       settings = loadedSettings;
       injectStyles();
       blurSensitiveInfo(document.body);
       setupObserver();
+      createToolbar();
     });
   }
 
