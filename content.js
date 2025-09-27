@@ -21,6 +21,7 @@
   let blursHidden = false;
   let customBlurs = new Map();
   let blurZones = [];
+  let manualExceptions = new Map();
   let blurIntensity = 5;
   let pickerActive = false;
   let zoneDrawingActive = false;
@@ -278,26 +279,41 @@
         }
 
         const span = document.createElement('span');
-        span.className = 'blur-item';
         span.textContent = match.text;
         span.dataset.type = match.type;
         span.dataset.blurrable = 'true';
-        span.style.filter = `blur(${blurIntensity}px)`;
+
+        const exceptionAction = getManualExceptionAction(match.text, match.type);
+        if (exceptionAction === 'unblur') {
+          span.className = 'unblurred-item';
+          span.style.filter = 'none';
+          span.style.cursor = 'default';
+        } else {
+          span.className = 'blur-item';
+          span.style.filter = `blur(${blurIntensity}px)`;
+        }
 
         span.addEventListener('click', function(e) {
           e.stopPropagation();
+          const text = this.textContent;
+          const type = this.dataset.type;
+
           if (this.classList.contains('blur-item')) {
             e.preventDefault();
             this.style.filter = 'none';
             this.style.cursor = 'default';
             this.classList.remove('blur-item');
             this.classList.add('unblurred-item');
+            addManualException(text, type, 'unblur');
             checkIfAllBlursRemoved();
           } else {
             this.style.filter = `blur(${blurIntensity}px)`;
             this.style.cursor = 'pointer';
             this.classList.remove('unblurred-item');
             this.classList.add('blur-item');
+            const key = getExceptionKey(text, type);
+            manualExceptions.delete(key);
+            saveConfigForCurrentSite();
             checkIfAllBlursRemoved();
           }
         });
@@ -334,7 +350,7 @@
   }
 
   function removeAllBlurs() {
-    const blurSpans = document.querySelectorAll('.blur-item');
+    const blurSpans = document.querySelectorAll('.blur-item, .unblurred-item');
     blurSpans.forEach(span => {
       const textNode = document.createTextNode(span.textContent);
       span.parentNode.replaceChild(textNode, span);
@@ -785,6 +801,45 @@
     }));
   }
 
+  function getExceptionKey(text, type) {
+    return `${type}:${text}`;
+  }
+
+  function addManualException(text, type, action) {
+    const key = getExceptionKey(text, type);
+    manualExceptions.set(key, {
+      text: text,
+      type: type,
+      action: action,
+      timestamp: Date.now()
+    });
+    saveConfigForCurrentSite();
+  }
+
+  function hasManualException(text, type) {
+    const key = getExceptionKey(text, type);
+    return manualExceptions.has(key);
+  }
+
+  function getManualExceptionAction(text, type) {
+    const key = getExceptionKey(text, type);
+    const exception = manualExceptions.get(key);
+    return exception ? exception.action : null;
+  }
+
+  function serializeManualExceptions() {
+    const exceptions = [];
+    manualExceptions.forEach(exception => {
+      exceptions.push({
+        text: exception.text,
+        type: exception.type,
+        action: exception.action,
+        timestamp: exception.timestamp
+      });
+    });
+    return exceptions;
+  }
+
   let saveTimeout = null;
   function saveConfigForCurrentSite() {
     clearTimeout(saveTimeout);
@@ -793,6 +848,7 @@
       const config = {
         customBlurs: serializeCustomBlurs(),
         blurZones: serializeBlurZones(),
+        manualExceptions: serializeManualExceptions(),
         lastUpdated: Date.now()
       };
 
@@ -853,6 +909,13 @@
           } catch (e) {
             console.warn('Failed to restore blur zone:', e);
           }
+        });
+      }
+
+      if (config.manualExceptions && config.manualExceptions.length > 0) {
+        config.manualExceptions.forEach(exception => {
+          const key = getExceptionKey(exception.text, exception.type);
+          manualExceptions.set(key, exception);
         });
       }
 
