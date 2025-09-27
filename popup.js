@@ -3,7 +3,8 @@ const defaultSettings = {
   ssn: true,
   email: true,
   dollar: true,
-  creditCard: true
+  creditCard: true,
+  username: true
 };
 
 function loadSettings() {
@@ -13,6 +14,7 @@ function loadSettings() {
     document.getElementById('emailToggle').checked = settings.email;
     document.getElementById('dollarToggle').checked = settings.dollar;
     document.getElementById('creditCardToggle').checked = settings.creditCard;
+    document.getElementById('usernameToggle').checked = settings.username;
   });
 }
 
@@ -22,7 +24,8 @@ function saveSettings() {
     ssn: document.getElementById('ssnToggle').checked,
     email: document.getElementById('emailToggle').checked,
     dollar: document.getElementById('dollarToggle').checked,
-    creditCard: document.getElementById('creditCardToggle').checked
+    creditCard: document.getElementById('creditCardToggle').checked,
+    username: document.getElementById('usernameToggle').checked
   };
 
   chrome.storage.sync.set(settings, () => {
@@ -41,3 +44,4 @@ document.getElementById('ssnToggle').addEventListener('change', saveSettings);
 document.getElementById('emailToggle').addEventListener('change', saveSettings);
 document.getElementById('dollarToggle').addEventListener('change', saveSettings);
 document.getElementById('creditCardToggle').addEventListener('change', saveSettings);
+document.getElementById('usernameToggle').addEventListener('change', saveSettings);
