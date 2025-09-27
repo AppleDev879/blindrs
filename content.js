@@ -313,7 +313,7 @@
             this.classList.add('blur-item');
             const key = getExceptionKey(text, type);
             manualExceptions.delete(key);
-            saveConfigForCurrentSite();
+            saveConfigNow();
             checkIfAllBlursRemoved();
           }
         });
@@ -522,7 +522,7 @@
       element.classList.remove('custom-blur-element');
       element.style.filter = '';
       checkIfAllBlursRemoved();
-      saveConfigForCurrentSite();
+      saveConfigNow();
     } else {
       const removeBlurHandler = function(e) {
         e.stopPropagation();
@@ -533,7 +533,7 @@
         this.style.filter = '';
         this.removeEventListener('click', removeBlurHandler);
         checkIfAllBlursRemoved();
-        saveConfigForCurrentSite();
+        saveConfigNow();
       };
 
       element.addEventListener('click', removeBlurHandler);
@@ -726,7 +726,7 @@
         }
         zone.remove();
         checkIfAllBlursRemoved();
-        saveConfigForCurrentSite();
+        saveConfigNow();
       }
     });
 
@@ -841,26 +841,30 @@
   }
 
   let saveTimeout = null;
+  function saveConfigNow() {
+    const domain = getDomain();
+    const config = {
+      customBlurs: serializeCustomBlurs(),
+      blurZones: serializeBlurZones(),
+      manualExceptions: serializeManualExceptions(),
+      lastUpdated: Date.now()
+    };
+
+    chrome.storage.local.get(['siteConfigs'], (result) => {
+      const siteConfigs = result.siteConfigs || {};
+      siteConfigs[domain] = config;
+      chrome.storage.local.set({ siteConfigs }, () => {
+        if (chrome.runtime.lastError) {
+          console.error('Failed to save config:', chrome.runtime.lastError);
+        }
+      });
+    });
+  }
+
   function saveConfigForCurrentSite() {
     clearTimeout(saveTimeout);
     saveTimeout = setTimeout(() => {
-      const domain = getDomain();
-      const config = {
-        customBlurs: serializeCustomBlurs(),
-        blurZones: serializeBlurZones(),
-        manualExceptions: serializeManualExceptions(),
-        lastUpdated: Date.now()
-      };
-
-      chrome.storage.local.get(['siteConfigs'], (result) => {
-        const siteConfigs = result.siteConfigs || {};
-        siteConfigs[domain] = config;
-        chrome.storage.local.set({ siteConfigs }, () => {
-          if (chrome.runtime.lastError) {
-            console.error('Failed to save config:', chrome.runtime.lastError);
-          }
-        });
-      });
+      saveConfigNow();
     }, 500);
   }
 
@@ -890,7 +894,7 @@
                 this.style.filter = '';
                 this.removeEventListener('click', removeBlurHandler);
                 checkIfAllBlursRemoved();
-                saveConfigForCurrentSite();
+                saveConfigNow();
               };
 
               element.addEventListener('click', removeBlurHandler);
