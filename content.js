@@ -292,11 +292,13 @@
             this.style.cursor = 'default';
             this.classList.remove('blur-item');
             this.classList.add('unblurred-item');
+            checkIfAllBlursRemoved();
           } else {
             this.style.filter = `blur(${blurIntensity}px)`;
             this.style.cursor = 'pointer';
             this.classList.remove('unblurred-item');
             this.classList.add('blur-item');
+            checkIfAllBlursRemoved();
           }
         });
 
@@ -503,6 +505,7 @@
       customBlurs.delete(elementId);
       element.classList.remove('custom-blur-element');
       element.style.filter = '';
+      checkIfAllBlursRemoved();
     } else {
       const removeBlurHandler = function(e) {
         e.stopPropagation();
@@ -512,12 +515,14 @@
         this.classList.remove('custom-blur-element');
         this.style.filter = '';
         this.removeEventListener('click', removeBlurHandler);
+        checkIfAllBlursRemoved();
       };
 
       element.addEventListener('click', removeBlurHandler);
       customBlurs.set(elementId, { element, intensity: blurIntensity });
       element.classList.add('custom-blur-element');
       element.style.filter = `blur(${blurIntensity}px)`;
+      checkIfAllBlursRemoved();
     }
 
     toggleElementPicker();
@@ -630,6 +635,7 @@
         };
         blurZones.push(zoneData);
         createBlurZone(zoneData);
+        checkIfAllBlursRemoved();
       }
 
       selectionBox.remove();
@@ -698,6 +704,7 @@
           blurZones.splice(index, 1);
         }
         zone.remove();
+        checkIfAllBlursRemoved();
       }
     });
 
@@ -725,6 +732,24 @@
       } else {
         powerBtn.classList.remove('power-off');
       }
+    }
+  }
+
+  function checkIfAllBlursRemoved() {
+    const hasBlurItems = document.querySelector('.blur-item') !== null;
+    const hasCustomBlurs = Array.from(customBlurs.values()).some(data =>
+      data.element && data.element.isConnected && data.element.style.filter !== 'none'
+    );
+    const hasVisibleZones = blurZones.some(zone =>
+      zone.element && zone.element.isConnected && zone.element.style.display !== 'none'
+    );
+
+    if (!hasBlurItems && !hasCustomBlurs && !hasVisibleZones && !blursHidden) {
+      blursHidden = true;
+      updatePowerButtonState();
+    } else if ((hasBlurItems || hasCustomBlurs || hasVisibleZones) && blursHidden) {
+      blursHidden = false;
+      updatePowerButtonState();
     }
   }
 
