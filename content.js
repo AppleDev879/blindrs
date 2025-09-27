@@ -74,6 +74,12 @@
       .blur-toolbar-btn.active {
         background: #28a745;
       }
+      .blur-toolbar-btn.power-off {
+        background: #dc3545;
+      }
+      .blur-toolbar-btn.power-off:hover {
+        background: #c82333;
+      }
       .blur-intensity-label {
         font-size: 13px;
         color: #666;
@@ -161,7 +167,7 @@
         white-space: nowrap;
         z-index: 999999;
       }
-      .blur-zone:hover .zone-toolbar {
+      .zone-toolbar.visible {
         opacity: 1;
         pointer-events: auto;
       }
@@ -385,6 +391,7 @@
     toolbar = document.createElement('div');
     toolbar.className = 'blur-toolbar';
     toolbar.innerHTML = `
+      <button class="blur-toolbar-btn" id="powerBtn" title="Toggle all blurs on/off">⚡</button>
       <button class="blur-toolbar-btn" id="pickElementBtn">Pick Element</button>
       <button class="blur-toolbar-btn" id="drawZoneBtn">Draw Zone</button>
       <span class="blur-intensity-label">Blur Intensity</span>
@@ -394,11 +401,16 @@
 
     document.body.appendChild(toolbar);
 
+    const powerBtn = toolbar.querySelector('#powerBtn');
     const pickBtn = toolbar.querySelector('#pickElementBtn');
     const drawZoneBtn = toolbar.querySelector('#drawZoneBtn');
     const slider = toolbar.querySelector('#blurIntensitySlider');
     const valueDisplay = toolbar.querySelector('#blurIntensityValue');
 
+    powerBtn.addEventListener('click', () => {
+      toggleAllBlurs();
+      updatePowerButtonState();
+    });
     pickBtn.addEventListener('click', toggleElementPicker);
     drawZoneBtn.addEventListener('click', toggleZoneDrawing);
 
@@ -640,6 +652,19 @@
 
     const zoneToolbar = document.createElement('div');
     zoneToolbar.className = 'zone-toolbar';
+    let hideTimeout = null;
+
+    const showToolbar = () => {
+      clearTimeout(hideTimeout);
+      zoneToolbar.classList.add('visible');
+    };
+
+    const hideToolbar = () => {
+      clearTimeout(hideTimeout);
+      hideTimeout = setTimeout(() => {
+        zoneToolbar.classList.remove('visible');
+      }, 1000);
+    };
 
     const pinBtn = document.createElement('button');
     pinBtn.className = 'zone-toolbar-btn';
@@ -659,20 +684,22 @@
       }
     });
 
-    const removeBtn = document.createElement('button');
-    removeBtn.className = 'zone-toolbar-btn danger';
-    removeBtn.textContent = 'Remove';
-    removeBtn.addEventListener('click', function(e) {
-      e.stopPropagation();
-      const index = blurZones.indexOf(zoneData);
-      if (index > -1) {
-        blurZones.splice(index, 1);
+    zone.addEventListener('mouseenter', showToolbar);
+    zone.addEventListener('mouseleave', hideToolbar);
+    zoneToolbar.addEventListener('mouseenter', showToolbar);
+    zoneToolbar.addEventListener('mouseleave', hideToolbar);
+
+    zone.addEventListener('click', function(e) {
+      if (e.target === zone) {
+        const index = blurZones.indexOf(zoneData);
+        if (index > -1) {
+          blurZones.splice(index, 1);
+        }
+        zone.remove();
       }
-      zone.remove();
     });
 
     zoneToolbar.appendChild(pinBtn);
-    zoneToolbar.appendChild(removeBtn);
     zone.appendChild(zoneToolbar);
 
     zoneData.element = zone;
@@ -686,6 +713,17 @@
         zone.element.style.setProperty('--zone-blur-intensity', `${blurIntensity}px`);
       }
     });
+  }
+
+  function updatePowerButtonState() {
+    const powerBtn = document.getElementById('powerBtn');
+    if (powerBtn) {
+      if (blursHidden) {
+        powerBtn.classList.add('power-off');
+      } else {
+        powerBtn.classList.remove('power-off');
+      }
+    }
   }
 
   function init() {
@@ -704,6 +742,7 @@
       reapplyBlurs();
     } else if (request.action === 'toggleAllBlurs') {
       toggleAllBlurs();
+      updatePowerButtonState();
     }
   });
 
