@@ -251,16 +251,31 @@ function initKeyboardShortcuts() {
   const customizeBtn = document.getElementById('customizeShortcut');
   const shortcutDisplay = document.getElementById('shortcutDisplay');
 
-  // Get and display the actual current shortcut
-  if (chrome.commands && chrome.commands.getAll) {
-    chrome.commands.getAll((commands) => {
-      const toggleCommand = commands.find(cmd => cmd.name === 'toggle-blurs');
-      if (toggleCommand && shortcutDisplay) {
-        const shortcut = toggleCommand.shortcut || 'Not set';
-        shortcutDisplay.textContent = shortcut;
-      }
-    });
+  // Function to update shortcut display
+  function updateShortcutDisplay() {
+    if (chrome.commands && chrome.commands.getAll) {
+      chrome.commands.getAll((commands) => {
+        const toggleCommand = commands.find(cmd => cmd.name === 'toggle-blurs');
+        if (toggleCommand && shortcutDisplay) {
+          const shortcut = toggleCommand.shortcut || 'Not set';
+          shortcutDisplay.textContent = shortcut;
+        }
+      });
+    }
   }
+
+  // Initial load
+  updateShortcutDisplay();
+
+  // Refresh when page becomes visible (user might have changed shortcuts)
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      updateShortcutDisplay();
+    }
+  });
+
+  // Also refresh on window focus
+  window.addEventListener('focus', updateShortcutDisplay);
 
   if (customizeBtn) {
     customizeBtn.addEventListener('click', () => {
