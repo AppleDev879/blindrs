@@ -5,6 +5,7 @@ const PROFILE_PRESETS = {
     icon: '⚙️',
     description: 'Basic privacy protection for everyday browsing',
     builtin: true,
+    customPatterns: [],
     switches: {
       phone: true,
       email: true,
@@ -37,6 +38,7 @@ const PROFILE_PRESETS = {
     icon: '💻',
     description: 'Hide technical identifiers and API keys',
     builtin: true,
+    customPatterns: [],
     switches: {
       phone: false,
       email: false,
@@ -69,6 +71,7 @@ const PROFILE_PRESETS = {
     icon: '💰',
     description: 'Maximum protection for financial information',
     builtin: true,
+    customPatterns: [],
     switches: {
       phone: false,
       email: false,
@@ -101,6 +104,7 @@ const PROFILE_PRESETS = {
     icon: '🏥',
     description: 'HIPAA-compliant sensitive health information',
     builtin: true,
+    customPatterns: [],
     switches: {
       phone: true,
       email: true,
@@ -133,6 +137,7 @@ const PROFILE_PRESETS = {
     icon: '🔒',
     description: 'Comprehensive personal identifier protection',
     builtin: true,
+    customPatterns: [],
     switches: {
       phone: true,
       email: true,
@@ -165,6 +170,7 @@ const PROFILE_PRESETS = {
     icon: '🛡️',
     description: 'Blur everything - maximum privacy protection',
     builtin: true,
+    customPatterns: [],
     switches: {
       phone: true,
       email: true,
@@ -197,6 +203,7 @@ const PROFILE_PRESETS = {
     icon: '📺',
     description: 'Minimal blurring for screen sharing and demos',
     builtin: true,
+    customPatterns: [],
     switches: {
       phone: false,
       email: true,
@@ -229,6 +236,7 @@ const PROFILE_PRESETS = {
     icon: '📋',
     description: 'Professional and legal document protection',
     builtin: true,
+    customPatterns: [],
     switches: {
       phone: false,
       email: false,

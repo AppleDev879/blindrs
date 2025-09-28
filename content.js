@@ -402,6 +402,7 @@
   function getAllMatches(text) {
     const allMatches = [];
 
+    // Built-in patterns
     Object.values(BLUR_PROFILES).forEach(category => {
       Object.entries(category.profiles).forEach(([profileId, profile]) => {
         if (!settings[profileId]) return;
@@ -417,6 +418,27 @@
         }
       });
     });
+
+    // Custom patterns from active profile
+    if (settings.customPatterns && Array.isArray(settings.customPatterns)) {
+      settings.customPatterns.forEach(customPattern => {
+        if (!customPattern.enabled || !customPattern.pattern) return;
+
+        try {
+          const regex = new RegExp(customPattern.pattern, customPattern.flags || 'g');
+          let match;
+          while ((match = regex.exec(text)) !== null) {
+            allMatches.push({
+              type: `custom-${customPattern.name}`,
+              text: match[0],
+              index: match.index
+            });
+          }
+        } catch (error) {
+          console.warn(`Invalid custom pattern "${customPattern.name}":`, error);
+        }
+      });
+    }
 
     allMatches.sort((a, b) => a.index - b.index);
 

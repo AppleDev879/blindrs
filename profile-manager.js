@@ -43,6 +43,7 @@ const ProfileManager = {
       ...profile,
       id,
       builtin: false,
+      customPatterns: profile.customPatterns || [],
       lastModified: Date.now()
     };
 

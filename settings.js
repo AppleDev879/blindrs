@@ -153,8 +153,13 @@ function showProfileEditor(profile) {
     icon: '⭐',
     description: '',
     builtin: false,
+    customPatterns: [],
     switches: getDefaultSettings()
   };
+
+  if (!currentEditingProfile.customPatterns) {
+    currentEditingProfile.customPatterns = [];
+  }
 
   const panel = document.getElementById('editorPanel');
   panel.innerHTML = '';
@@ -197,6 +202,13 @@ function showProfileEditor(profile) {
       <div id="switchesContainer"></div>
     </div>
 
+    <div class="form-group">
+      <label class="form-label">Custom Patterns (Advanced)</label>
+      <p style="font-size: 12px; color: #666; margin: 4px 0 12px 0;">Add your own regex patterns to detect custom sensitive data.</p>
+      <div id="customPatternsContainer"></div>
+      <button type="button" class="btn btn-secondary" id="addPatternBtn" style="margin-top: 12px;">+ Add Pattern</button>
+    </div>
+
     <div style="display: flex; gap: 12px; margin-top: 24px;">
       <button type="submit" class="btn btn-primary">Save Profile</button>
       <button type="button" class="btn btn-secondary" id="formCancelBtn">Cancel</button>
@@ -206,9 +218,11 @@ function showProfileEditor(profile) {
   panel.appendChild(form);
 
   document.getElementById('formCancelBtn').addEventListener('click', closeEditor);
+  document.getElementById('addPatternBtn').addEventListener('click', addCustomPattern);
 
   renderIconPicker();
   renderSwitches(document.getElementById('switchesContainer'), currentEditingProfile.switches, false);
+  renderCustomPatterns();
 
   panel.scrollIntoView({ behavior: 'smooth' });
 }
@@ -326,6 +340,105 @@ function renderSwitches(container, switches, readonly) {
     categoryDiv.appendChild(content);
     container.appendChild(categoryDiv);
   });
+}
+
+function renderCustomPatterns() {
+  const container = document.getElementById('customPatternsContainer');
+  container.innerHTML = '';
+
+  if (currentEditingProfile.customPatterns.length === 0) {
+    container.innerHTML = '<p style="font-size: 12px; color: #999; font-style: italic;">No custom patterns yet. Click "+ Add Pattern" to create one.</p>';
+    return;
+  }
+
+  currentEditingProfile.customPatterns.forEach((pattern, index) => {
+    const patternDiv = document.createElement('div');
+    patternDiv.className = 'custom-pattern-item';
+    patternDiv.style.cssText = 'background: #f8f9fa; border: 1px solid #e0e0e0; border-radius: 6px; padding: 12px; margin-bottom: 12px;';
+
+    patternDiv.innerHTML = `
+      <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+        <input type="text" class="form-input" value="${pattern.name}" placeholder="Pattern Name" style="flex: 1;" data-index="${index}" data-field="name">
+        <button type="button" class="btn btn-delete" style="padding: 6px 12px; font-size: 12px;" data-index="${index}">Delete</button>
+      </div>
+      <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+        <input type="text" class="form-input" value="${pattern.pattern}" placeholder="Regex Pattern (e.g., EMP-\\d{6})" style="flex: 1;" data-index="${index}" data-field="pattern">
+        <input type="text" class="form-input" value="${pattern.flags || 'g'}" placeholder="Flags" style="width: 60px;" data-index="${index}" data-field="flags">
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <label style="flex: 1; display: flex; align-items: center; gap: 8px; cursor: pointer;">
+          <input type="checkbox" ${pattern.enabled !== false ? 'checked' : ''} data-index="${index}" data-field="enabled" style="cursor: pointer;">
+          <span style="font-size: 12px; color: #666;">Enabled</span>
+        </label>
+        <button type="button" class="btn btn-secondary" style="padding: 4px 10px; font-size: 11px;" data-index="${index}" data-action="test">Test Pattern</button>
+      </div>
+    `;
+
+    container.appendChild(patternDiv);
+  });
+
+  container.querySelectorAll('input[data-field]').forEach(input => {
+    input.addEventListener('input', (e) => {
+      const index = parseInt(e.target.dataset.index);
+      const field = e.target.dataset.field;
+      if (field === 'enabled') {
+        currentEditingProfile.customPatterns[index][field] = e.target.checked;
+      } else {
+        currentEditingProfile.customPatterns[index][field] = e.target.value;
+      }
+    });
+  });
+
+  container.querySelectorAll('button[data-index]').forEach(btn => {
+    if (btn.classList.contains('btn-delete')) {
+      btn.addEventListener('click', (e) => {
+        const index = parseInt(e.target.dataset.index);
+        currentEditingProfile.customPatterns.splice(index, 1);
+        renderCustomPatterns();
+      });
+    } else if (btn.dataset.action === 'test') {
+      btn.addEventListener('click', (e) => {
+        const index = parseInt(e.target.dataset.index);
+        testCustomPattern(index);
+      });
+    }
+  });
+}
+
+function addCustomPattern() {
+  currentEditingProfile.customPatterns.push({
+    name: '',
+    pattern: '',
+    flags: 'g',
+    enabled: true
+  });
+  renderCustomPatterns();
+}
+
+function testCustomPattern(index) {
+  const pattern = currentEditingProfile.customPatterns[index];
+
+  if (!pattern.pattern) {
+    alert('Please enter a regex pattern first.');
+    return;
+  }
+
+  const testString = prompt(`Test the pattern "${pattern.name || 'Unnamed'}"\n\nEnter text to test against the pattern:`);
+
+  if (testString === null) return;
+
+  try {
+    const regex = new RegExp(pattern.pattern, pattern.flags || 'g');
+    const matches = testString.match(regex);
+
+    if (matches && matches.length > 0) {
+      alert(`✓ Pattern matched!\n\nFound ${matches.length} match(es):\n${matches.join('\n')}`);
+    } else {
+      alert('✗ No matches found.\n\nThe pattern did not match any text in the test string.');
+    }
+  } catch (error) {
+    alert(`✗ Invalid regex pattern!\n\nError: ${error.message}\n\nPlease check your regex syntax.`);
+  }
 }
 
 async function saveCurrentProfile() {

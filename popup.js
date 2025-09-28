@@ -96,11 +96,14 @@ async function applyProfileToSite() {
   await ProfileManager.setActiveProfileForSite(currentDomain, selectedProfileId);
 
   const profile = allProfiles[selectedProfileId];
-  const switches = profile.switches;
+  const settings = {
+    ...profile.switches,
+    customPatterns: profile.customPatterns || []
+  };
 
   chrome.tabs.sendMessage(currentTab.id, {
     action: 'updateSettings',
-    settings: switches
+    settings: settings
   });
 
   showProfileStatus(`Applied ${profile.name} to this site`);
@@ -115,11 +118,14 @@ async function useSiteDefault() {
 
   const defaultProfile = await ProfileManager.getDefaultProfile();
   const profile = allProfiles[defaultProfile];
-  const switches = profile.switches;
+  const settings = {
+    ...profile.switches,
+    customPatterns: profile.customPatterns || []
+  };
 
   chrome.tabs.sendMessage(currentTab.id, {
     action: 'updateSettings',
-    settings: switches
+    settings: settings
   });
 
   showProfileStatus('Cleared site-specific profile');
