@@ -1,13 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Phone Number Blur",
-  "version": "1.0",
-  "description": "Automatically blurs sensitive information on web pages",
+  "version": "2.0",
+  "description": "Automatically blurs sensitive information with profile-based privacy protection",
   "permissions": ["storage"],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Phone Number Blur Settings"
+    "default_title": "Blur Extension"
   },
+  "options_page": "settings.html",
   "background": {
     "service_worker": "background.js"
   },
@@ -23,7 +24,7 @@
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["content.js"],
+      "js": ["profiles.js", "content.js"],
       "run_at": "document_end"
     }
   ]

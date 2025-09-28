@@ -5,200 +5,338 @@
   <style>
     body {
       width: 340px;
-      padding: 16px;
+      padding: 0;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       margin: 0;
-      max-height: 600px;
-      overflow-y: auto;
-    }
-    h1 {
-      font-size: 18px;
-      margin: 0 0 16px 0;
-      color: #333;
     }
 
-    .category {
-      margin-bottom: 8px;
-      border: 1px solid #e0e0e0;
-      border-radius: 6px;
-      overflow: hidden;
-      background: white;
-    }
-
-    .category-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 14px;
-      cursor: pointer;
-      background: #f8f9fa;
-      transition: background 0.2s;
-      user-select: none;
-    }
-
-    .category-header:hover {
-      background: #e9ecef;
-    }
-
-    .category-header.active {
-      background: #e7f3ff;
-      border-bottom: 1px solid #e0e0e0;
-    }
-
-    .category-title {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 600;
-      font-size: 14px;
-      color: #333;
-    }
-
-    .category-icon {
-      font-size: 16px;
-    }
-
-    .category-meta {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .category-count {
-      font-size: 11px;
-      color: #666;
-      background: #e9ecef;
-      padding: 2px 6px;
-      border-radius: 10px;
-    }
-
-    .category-arrow {
-      font-size: 12px;
-      color: #666;
-      transition: transform 0.2s;
-    }
-
-    .category-arrow.expanded {
-      transform: rotate(90deg);
-    }
-
-    .category-content {
-      max-height: 0;
-      overflow: hidden;
-      transition: max-height 0.3s ease;
-    }
-
-    .category-content.expanded {
-      max-height: 500px;
-    }
-
-    .setting {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 14px;
-      border-bottom: 1px solid #f0f0f0;
-    }
-
-    .setting:last-child {
-      border-bottom: none;
-    }
-
-    .setting label {
-      font-size: 13px;
-      color: #555;
-      cursor: pointer;
-      flex: 1;
-    }
-
-    .toggle {
-      position: relative;
-      width: 44px;
-      height: 24px;
-      flex-shrink: 0;
-    }
-
-    .toggle input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-
-    .slider {
-      position: absolute;
-      cursor: pointer;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background-color: #ccc;
-      transition: 0.3s;
-      border-radius: 24px;
-    }
-
-    .slider:before {
-      position: absolute;
-      content: "";
-      height: 18px;
-      width: 18px;
-      left: 3px;
-      bottom: 3px;
-      background-color: white;
-      transition: 0.3s;
-      border-radius: 50%;
-    }
-
-    input:checked + .slider {
-      background-color: #4CAF50;
-    }
-
-    input:checked + .slider:before {
-      transform: translateX(20px);
-    }
-
-    .shortcut-section {
-      margin-top: 16px;
-      padding-top: 16px;
-      border-top: 2px solid #eee;
-    }
-
-    .shortcut-info {
-      font-size: 13px;
-      color: #666;
-      margin-bottom: 8px;
-    }
-
-    .shortcut-btn {
-      width: 100%;
-      padding: 8px;
-      background: #007bff;
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      padding: 20px;
       color: white;
-      border: none;
-      border-radius: 4px;
-      cursor: pointer;
+    }
+
+    .header h1 {
+      font-size: 20px;
+      margin: 0 0 8px 0;
+      font-weight: 600;
+    }
+
+    .header-subtitle {
       font-size: 13px;
+      opacity: 0.9;
+      margin: 0;
+    }
+
+    .content {
+      padding: 20px;
+    }
+
+    .section {
+      margin-bottom: 20px;
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: #666;
+      margin-bottom: 8px;
+      letter-spacing: 0.5px;
+    }
+
+    .profile-selector {
+      position: relative;
+      width: 100%;
+    }
+
+    .profile-dropdown {
+      width: 100%;
+      padding: 12px 14px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 15px;
+      font-family: inherit;
+      background: white;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .profile-dropdown:hover {
+      border-color: #667eea;
+    }
+
+    .profile-dropdown:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .profile-icon {
+      font-size: 18px;
+    }
+
+    .profile-name {
+      flex: 1;
       font-weight: 500;
     }
 
-    .shortcut-btn:hover {
-      background: #0056b3;
+    .profile-badge {
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 12px;
+      background: #f0f0f0;
+      color: #666;
+      font-weight: 600;
+    }
+
+    .profile-badge.custom {
+      background: #fff3cd;
+      color: #856404;
+    }
+
+    .site-info {
+      background: #f8f9fa;
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .site-info-label {
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 4px;
+    }
+
+    .site-info-value {
+      font-size: 14px;
+      font-weight: 600;
+      color: #333;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stats-badge {
+      background: #667eea;
+      color: white;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .btn-primary {
+      background: #667eea;
+      color: white;
+      margin-bottom: 10px;
+    }
+
+    .btn-primary:hover {
+      background: #5568d3;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    }
+
+    .btn-secondary {
+      background: white;
+      color: #667eea;
+      border: 2px solid #667eea;
+    }
+
+    .btn-secondary:hover {
+      background: #f0f2ff;
+    }
+
+    .divider {
+      height: 1px;
+      background: #e0e0e0;
+      margin: 16px 0;
+    }
+
+    .quick-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .quick-action-btn {
+      padding: 10px;
+      background: white;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-family: inherit;
+    }
+
+    .quick-action-btn:hover {
+      border-color: #667eea;
+      background: #f0f2ff;
+    }
+
+    .quick-action-icon {
+      font-size: 20px;
+    }
+
+    .quick-action-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #666;
+    }
+
+    .footer {
+      padding: 16px 20px;
+      background: #f8f9fa;
+      border-top: 1px solid #e0e0e0;
+      text-align: center;
+    }
+
+    .footer-link {
+      color: #667eea;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .footer-link:hover {
+      text-decoration: underline;
+    }
+
+    select {
+      width: 100%;
+      padding: 12px 14px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      background: white;
+      cursor: pointer;
+      appearance: none;
+      background-image: url('data:svg+xml;charset=UTF-8,<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8"><path fill="%23666" d="M6 8L0 0h12z"/></svg>');
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+    }
+
+    select:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .status-indicator {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 6px;
+    }
+
+    .status-indicator.active {
+      background: #28a745;
+    }
+
+    .status-indicator.custom {
+      background: #ffc107;
+    }
+
+    #profileStatus {
+      font-size: 12px;
+      color: #666;
+      margin-top: 8px;
+      padding: 8px 12px;
+      background: #f8f9fa;
+      border-radius: 6px;
+      display: none;
+    }
+
+    #profileStatus.visible {
+      display: block;
     }
   </style>
 </head>
 <body>
-  <h1>Blur Settings</h1>
+  <div class="header">
+    <h1>📱 Blur Extension</h1>
+    <p class="header-subtitle">Privacy protection made simple</p>
+  </div>
 
-  <div id="settingsContainer"></div>
-
-  <div class="shortcut-section">
-    <div class="shortcut-info">
-      <strong>Toggle Blurs Shortcut:</strong>
-      <div id="shortcutDisplay">Ctrl+Shift+X (Cmd+Shift+X on Mac)</div>
+  <div class="content">
+    <div class="site-info">
+      <div>
+        <div class="site-info-label">Current Site</div>
+        <div class="site-info-value">
+          <span class="status-indicator active"></span>
+          <span id="currentSite">Loading...</span>
+        </div>
+      </div>
+      <div class="stats-badge" id="blurCount">0 blurs</div>
     </div>
-    <button id="customizeShortcut" class="shortcut-btn">Customize Keyboard Shortcut</button>
+
+    <div class="section">
+      <div class="section-label">Active Profile</div>
+      <select id="profileSelect"></select>
+      <div id="profileStatus"></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <button id="applyToSiteBtn" class="btn btn-primary">
+      📌 Apply to This Site
+    </button>
+
+    <button id="useSiteDefaultBtn" class="btn btn-secondary" style="display: none;">
+      🔄 Use Default Profile
+    </button>
+
+    <div class="quick-actions">
+      <button class="quick-action-btn" id="openSettingsBtn">
+        <div class="quick-action-icon">⚙️</div>
+        <div class="quick-action-label">Manage Profiles</div>
+      </button>
+      <button class="quick-action-btn" id="refreshBlursBtn">
+        <div class="quick-action-icon">🔄</div>
+        <div class="quick-action-label">Refresh Blurs</div>
+      </button>
+    </div>
+  </div>
+
+  <div class="footer">
+    <a href="#" id="advancedLink" class="footer-link">
+      🎛️ Advanced Settings
+    </a>
   </div>
 
   <script src="profiles.js"></script>
+  <script src="profile-presets.js"></script>
+  <script src="profile-manager.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

@@ -1,175 +1,177 @@
-function buildSettingsUI() {
-  const container = document.getElementById('settingsContainer');
-  container.innerHTML = '';
+let currentDomain = '';
+let currentTab = null;
+let allProfiles = {};
 
-  const sortedCategories = Object.entries(BLUR_PROFILES).sort((a, b) =>
-    a[1].order - b[1].order
-  );
+async function init() {
+  await ProfileManager.migrateOldSettings();
 
-  sortedCategories.forEach(([categoryId, category]) => {
-    const categoryDiv = document.createElement('div');
-    categoryDiv.className = 'category';
+  chrome.tabs.query({ active: true, currentWindow: true }, async (tabs) => {
+    if (tabs[0]) {
+      currentTab = tabs[0];
+      currentDomain = getDomainFromUrl(tabs[0].url);
 
-    const header = document.createElement('div');
-    header.className = 'category-header';
+      document.getElementById('currentSite').textContent = currentDomain;
 
-    const title = document.createElement('div');
-    title.className = 'category-title';
-
-    const icon = document.createElement('span');
-    icon.className = 'category-icon';
-    icon.textContent = category.icon;
-
-    const label = document.createElement('span');
-    label.textContent = category.label;
-
-    title.appendChild(icon);
-    title.appendChild(label);
-
-    const meta = document.createElement('div');
-    meta.className = 'category-meta';
-
-    const count = document.createElement('span');
-    count.className = 'category-count';
-    count.textContent = `${Object.keys(category.profiles).length}`;
-
-    const arrow = document.createElement('span');
-    arrow.className = 'category-arrow';
-    arrow.textContent = '▶';
-
-    meta.appendChild(count);
-    meta.appendChild(arrow);
-
-    header.appendChild(title);
-    header.appendChild(meta);
-
-    const content = document.createElement('div');
-    content.className = 'category-content';
-
-    Object.entries(category.profiles).forEach(([profileId, profile]) => {
-      const settingDiv = document.createElement('div');
-      settingDiv.className = 'setting';
-
-      const settingLabel = document.createElement('label');
-      settingLabel.textContent = profile.name;
-      settingLabel.setAttribute('for', `${profileId}Toggle`);
-
-      const toggleLabel = document.createElement('label');
-      toggleLabel.className = 'toggle';
-
-      const input = document.createElement('input');
-      input.type = 'checkbox';
-      input.id = `${profileId}Toggle`;
-      input.addEventListener('change', saveSettings);
-
-      const slider = document.createElement('span');
-      slider.className = 'slider';
-
-      toggleLabel.appendChild(input);
-      toggleLabel.appendChild(slider);
-
-      settingDiv.appendChild(settingLabel);
-      settingDiv.appendChild(toggleLabel);
-
-      content.appendChild(settingDiv);
-    });
-
-    header.addEventListener('click', () => {
-      const isExpanded = content.classList.contains('expanded');
-
-      if (isExpanded) {
-        content.classList.remove('expanded');
-        header.classList.remove('active');
-        arrow.classList.remove('expanded');
-      } else {
-        content.classList.add('expanded');
-        header.classList.add('active');
-        arrow.classList.add('expanded');
-      }
-    });
-
-    categoryDiv.appendChild(header);
-    categoryDiv.appendChild(content);
-    container.appendChild(categoryDiv);
-  });
-}
-
-function loadSettings() {
-  const defaultSettings = getDefaultSettings();
-
-  chrome.storage.sync.get(defaultSettings, (settings) => {
-    Object.keys(settings).forEach(profileId => {
-      const toggle = document.getElementById(`${profileId}Toggle`);
-      if (toggle) {
-        toggle.checked = settings[profileId];
-      }
-    });
-
-    expandCategoriesWithEnabledProfiles(settings);
-  });
-}
-
-function expandCategoriesWithEnabledProfiles(settings) {
-  Object.entries(BLUR_PROFILES).forEach(([categoryId, category]) => {
-    const hasEnabledProfile = Object.keys(category.profiles).some(
-      profileId => settings[profileId]
-    );
-
-    if (hasEnabledProfile) {
-      const categoryElements = document.querySelectorAll('.category');
-      categoryElements.forEach(el => {
-        const header = el.querySelector('.category-header');
-        const titleText = header.querySelector('.category-title span:last-child').textContent;
-
-        if (titleText === category.label) {
-          const content = el.querySelector('.category-content');
-          const arrow = el.querySelector('.category-arrow');
-
-          content.classList.add('expanded');
-          header.classList.add('active');
-          arrow.classList.add('expanded');
-        }
-      });
+      await loadProfiles();
+      await updateUI();
     }
   });
 }
 
-function saveSettings() {
-  const settings = {};
-
-  getAllProfileIds().forEach(profileId => {
-    const toggle = document.getElementById(`${profileId}Toggle`);
-    if (toggle) {
-      settings[profileId] = toggle.checked;
+function getDomainFromUrl(url) {
+  try {
+    if (url.startsWith('file://')) {
+      return new URL(url).pathname;
     }
+    return new URL(url).hostname || url;
+  } catch {
+    return url;
+  }
+}
+
+async function loadProfiles() {
+  allProfiles = await ProfileManager.getAllProfiles();
+  populateProfileSelect();
+}
+
+function populateProfileSelect() {
+  const select = document.getElementById('profileSelect');
+  select.innerHTML = '';
+
+  const sortedProfiles = Object.values(allProfiles).sort((a, b) => {
+    if (a.builtin && !b.builtin) return -1;
+    if (!a.builtin && b.builtin) return 1;
+    return a.name.localeCompare(b.name);
   });
 
-  chrome.storage.sync.set(settings, () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]) {
-        chrome.tabs.sendMessage(tabs[0].id, { action: 'updateSettings', settings });
-      }
-    });
+  sortedProfiles.forEach(profile => {
+    const option = document.createElement('option');
+    option.value = profile.id;
+    option.textContent = `${profile.icon} ${profile.name}${profile.builtin ? '' : ' (Custom)'}`;
+    select.appendChild(option);
   });
 }
 
-function loadShortcut() {
-  chrome.commands.getAll((commands) => {
-    const toggleCommand = commands.find(cmd => cmd.name === 'toggle-blurs');
-    if (toggleCommand && toggleCommand.shortcut) {
-      document.getElementById('shortcutDisplay').textContent = toggleCommand.shortcut;
+async function updateUI() {
+  const defaultProfile = await ProfileManager.getDefaultProfile();
+  const siteProfile = await ProfileManager.getActiveProfileForSite(currentDomain);
+
+  const isSiteSpecific = await hasSiteSpecificProfile(currentDomain);
+
+  document.getElementById('profileSelect').value = siteProfile;
+
+  if (isSiteSpecific) {
+    document.getElementById('useSiteDefaultBtn').style.display = 'block';
+    document.getElementById('applyToSiteBtn').textContent = '📌 Update Site Profile';
+    showProfileStatus(`Site-specific: ${allProfiles[siteProfile]?.name || siteProfile}`);
+  } else {
+    document.getElementById('useSiteDefaultBtn').style.display = 'none';
+    document.getElementById('applyToSiteBtn').textContent = '📌 Apply to This Site';
+    showProfileStatus(`Using default: ${allProfiles[defaultProfile]?.name || defaultProfile}`);
+  }
+
+  queryBlurCount();
+}
+
+async function hasSiteSpecificProfile(domain) {
+  const data = await chrome.storage.sync.get([ProfileManager.STORAGE_KEY_SITE_PROFILES]);
+  const siteProfiles = data[ProfileManager.STORAGE_KEY_SITE_PROFILES] || {};
+  return domain in siteProfiles;
+}
+
+function showProfileStatus(message) {
+  const status = document.getElementById('profileStatus');
+  status.textContent = message;
+  status.classList.add('visible');
+}
+
+function hideProfileStatus() {
+  const status = document.getElementById('profileStatus');
+  status.classList.remove('visible');
+}
+
+async function applyProfileToSite() {
+  const selectedProfileId = document.getElementById('profileSelect').value;
+
+  await ProfileManager.setActiveProfileForSite(currentDomain, selectedProfileId);
+
+  const profile = allProfiles[selectedProfileId];
+  const switches = profile.switches;
+
+  chrome.tabs.sendMessage(currentTab.id, {
+    action: 'updateSettings',
+    settings: switches
+  });
+
+  showProfileStatus(`Applied ${profile.name} to this site`);
+
+  setTimeout(() => {
+    updateUI();
+  }, 500);
+}
+
+async function useSiteDefault() {
+  await ProfileManager.clearSiteProfile(currentDomain);
+
+  const defaultProfile = await ProfileManager.getDefaultProfile();
+  const profile = allProfiles[defaultProfile];
+  const switches = profile.switches;
+
+  chrome.tabs.sendMessage(currentTab.id, {
+    action: 'updateSettings',
+    settings: switches
+  });
+
+  showProfileStatus('Cleared site-specific profile');
+
+  setTimeout(() => {
+    updateUI();
+  }, 500);
+}
+
+function queryBlurCount() {
+  if (!currentTab) return;
+
+  chrome.tabs.sendMessage(currentTab.id, { action: 'getBlurCount' }, (response) => {
+    if (chrome.runtime.lastError || !response) {
+      document.getElementById('blurCount').textContent = '0 blurs';
+      return;
     }
+
+    const count = response.count || 0;
+    document.getElementById('blurCount').textContent = count === 1 ? '1 blur' : `${count} blurs`;
   });
 }
 
-function openShortcutsPage() {
-  chrome.tabs.create({ url: 'chrome://extensions/shortcuts' });
+function openSettings() {
+  chrome.tabs.create({ url: chrome.runtime.getURL('settings.html') });
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-  buildSettingsUI();
-  loadSettings();
-  loadShortcut();
+function refreshBlurs() {
+  if (!currentTab) return;
+
+  chrome.tabs.sendMessage(currentTab.id, { action: 'reapplyBlurs' });
+
+  showProfileStatus('Refreshing blurs...');
+
+  setTimeout(() => {
+    queryBlurCount();
+    hideProfileStatus();
+  }, 1000);
+}
+
+document.addEventListener('DOMContentLoaded', init);
+
+document.getElementById('profileSelect').addEventListener('change', () => {
+  const selectedProfileId = document.getElementById('profileSelect').value;
+  showProfileStatus(`Selected: ${allProfiles[selectedProfileId]?.name}`);
 });
 
-document.getElementById('customizeShortcut').addEventListener('click', openShortcutsPage);
+document.getElementById('applyToSiteBtn').addEventListener('click', applyProfileToSite);
+document.getElementById('useSiteDefaultBtn').addEventListener('click', useSiteDefault);
+document.getElementById('openSettingsBtn').addEventListener('click', openSettings);
+document.getElementById('refreshBlursBtn').addEventListener('click', refreshBlurs);
+document.getElementById('advancedLink').addEventListener('click', (e) => {
+  e.preventDefault();
+  openSettings();
+});

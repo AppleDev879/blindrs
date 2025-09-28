@@ -279,6 +279,14 @@
         min-width: 35px;
         text-align: right;
       }
+      .profile-badge {
+        font-size: 16px;
+        padding: 6px 10px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 6px;
+        cursor: help;
+        user-select: none;
+      }
       .element-highlight {
         outline: 3px solid #007bff !important;
         outline-offset: 2px;
@@ -603,6 +611,7 @@
     toolbar = document.createElement('div');
     toolbar.className = 'blur-toolbar';
     toolbar.innerHTML = `
+      <span class="profile-badge" id="profileBadge" title="Active Profile">⚙️</span>
       <button class="blur-toolbar-btn" id="powerBtn" title="Toggle all blurs on/off">⚡</button>
       <button class="blur-toolbar-btn" id="pickElementBtn">Pick Element</button>
       <button class="blur-toolbar-btn" id="drawZoneBtn">Draw Zone</button>
@@ -1151,6 +1160,12 @@
     } else if (request.action === 'toggleAllBlurs') {
       toggleAllBlurs();
       updatePowerButtonState();
+    } else if (request.action === 'getBlurCount') {
+      const blurCount = document.querySelectorAll('.blur-item, .unblurred-item').length;
+      sendResponse({ count: blurCount });
+      return true;
+    } else if (request.action === 'reapplyBlurs') {
+      reapplyBlurs();
     }
   });
 
