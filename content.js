@@ -12,11 +12,17 @@
   let blurIntensity = 8;
   let mutationObserver = null;
   let toolbarVisible = false; // Default to hidden
+  let isProcessingBlurs = false; // Flag to prevent observer interference during blur operations
 
   // Debounced save function
   const saveConfigForCurrentSite = debounce(() => {
     saveConfigNow();
   }, 500);
+
+  // Debounced reapply function to prevent rapid successive calls
+  const debouncedReapplyBlurs = debounce(() => {
+    reapplyBlurs();
+  }, 300);
 
   function debounce(func, wait) {
     let timeout;
@@ -324,11 +330,56 @@
       });
     }
 
-    return allMatches;
+    // Sort matches by position and resolve overlaps
+    allMatches.sort((a, b) => a.index - b.index);
+
+    // Remove overlapping matches (keep longer/more specific matches)
+    const resolvedMatches = [];
+    for (let i = 0; i < allMatches.length; i++) {
+      const current = allMatches[i];
+      const currentEnd = current.index + current.text.length - 1;
+
+      let hasOverlap = false;
+
+      // Check if current match overlaps with any already resolved match
+      for (const resolved of resolvedMatches) {
+        const resolvedEnd = resolved.index + resolved.text.length - 1;
+
+        // Check for overlap
+        if (!(currentEnd < resolved.index || current.index > resolvedEnd)) {
+          // There's an overlap - decide which to keep
+          console.debug(`[BLUR] Overlap detected: ${current.type} "${current.text}" vs ${resolved.type} "${resolved.text}"`);
+
+          // Keep the longer match, or if same length, keep the first one found
+          if (current.text.length > resolved.text.length) {
+            // Remove the shorter resolved match and add current
+            const index = resolvedMatches.indexOf(resolved);
+            resolvedMatches.splice(index, 1);
+            console.debug(`[BLUR] Keeping longer match: ${current.type} "${current.text}"`);
+          } else {
+            // Keep the resolved match, skip current
+            hasOverlap = true;
+            console.debug(`[BLUR] Keeping existing match: ${resolved.type} "${resolved.text}"`);
+            break;
+          }
+        }
+      }
+
+      if (!hasOverlap) {
+        resolvedMatches.push(current);
+      }
+    }
+
+    console.debug(`[BLUR] Pattern matching: ${allMatches.length} initial matches → ${resolvedMatches.length} after overlap resolution`);
+
+    return resolvedMatches;
   }
 
   function blurSensitiveInfo(rootNode) {
     if (!rootNode) return;
+
+    // Skip if we're currently processing blurs to prevent duplication
+    if (isProcessingBlurs) return;
 
     const walker = document.createTreeWalker(
       rootNode,
@@ -337,6 +388,13 @@
         acceptNode: (node) => {
           if (!isValidTextNode(node)) return NodeFilter.FILTER_REJECT;
           if (processedNodes.has(node)) return NodeFilter.FILTER_REJECT;
+
+          // Additional duplication prevention: skip if parent already has blur items
+          const parent = node.parentElement;
+          if (parent && parent.querySelector('.blur-item, .unblurred-item')) {
+            return NodeFilter.FILTER_REJECT;
+          }
+
           return NodeFilter.FILTER_ACCEPT;
         }
       }
@@ -352,15 +410,26 @@
       const text = textNode.textContent;
       if (!text || text.trim().length === 0) return;
 
+      // Double-check: don't process if parent already contains blur elements
+      const parent = textNode.parentElement;
+      if (parent && parent.querySelector('.blur-item, .unblurred-item')) {
+        console.debug('[BLUR] Skipping text node - parent already contains blur elements');
+        return;
+      }
+
       const matches = getAllMatches(text);
       if (matches.length === 0) return;
+
+      // Diagnostic logging for duplication detection
+      const beforeCount = document.querySelectorAll('.blur-item, .unblurred-item').length;
+      console.debug(`[BLUR] Processing text node with ${matches.length} matches. Current blur count: ${beforeCount}`);
 
       processedNodes.add(textNode);
 
       // Sort matches by index
       matches.sort((a, b) => a.index - b.index);
 
-      const parent = textNode.parentElement;
+      // parent already declared above
       const fragment = document.createDocumentFragment();
       let lastIndex = 0;
 
@@ -401,12 +470,23 @@
       }
 
       parent.replaceChild(fragment, textNode);
+
+      // Diagnostic logging after processing
+      const afterCount = document.querySelectorAll('.blur-item, .unblurred-item').length;
+      console.debug(`[BLUR] After processing: blur count changed from ${beforeCount} to ${afterCount} (+${afterCount - beforeCount})`);
+
+      if (afterCount < beforeCount) {
+        console.warn(`[BLUR] POTENTIAL ISSUE: Blur count decreased during processing - possible removal/duplication`);
+      }
     });
 
     updatePowerButtonState();
   }
 
   function toggleBlur(element) {
+    const beforeCount = document.querySelectorAll('.blur-item, .unblurred-item').length;
+    console.debug(`[BLUR] Toggle blur clicked. Current blur count: ${beforeCount}`);
+
     if (element.classList.contains('blur-item')) {
       element.style.filter = 'none';
       element.classList.remove('blur-item');
@@ -414,6 +494,7 @@
 
       const text = element.dataset.originalText;
       const type = element.dataset.blurType;
+      console.debug(`[BLUR] Unblurring ${type}: "${text}"`);
       addManualException(text, type, 'unblur');
     } else if (element.classList.contains('unblurred-item')) {
       element.style.filter = `blur(${blurIntensity}px)`;
@@ -422,7 +503,13 @@
 
       const text = element.textContent;
       const type = element.dataset.blurType;
+      console.debug(`[BLUR] Re-blurring ${type}: "${text}"`);
       addManualException(text, type, 'blur');
+    }
+
+    const afterCount = document.querySelectorAll('.blur-item, .unblurred-item').length;
+    if (afterCount !== beforeCount) {
+      console.warn(`[BLUR] DUPLICATION DETECTED: Blur count changed from ${beforeCount} to ${afterCount} during toggle operation!`);
     }
 
     checkIfAllBlursRemoved();
@@ -435,6 +522,11 @@
     }
 
     mutationObserver = new MutationObserver((mutations) => {
+      // Skip processing if we're currently manipulating blur elements to prevent duplication
+      if (isProcessingBlurs) {
+        return;
+      }
+
       mutations.forEach(mutation => {
         if (mutation.type === 'childList') {
           mutation.addedNodes.forEach(node => {
@@ -466,61 +558,119 @@
   }
 
   function removeAllBlurs() {
-    // Process all blur items in reverse order to avoid issues with nested elements
-    const blurElements = Array.from(document.querySelectorAll('.blur-item, .unblurred-item'));
+    // Set processing flag to prevent observer interference
+    isProcessingBlurs = true;
 
-    blurElements.forEach(el => {
-      const text = el.textContent;
-      const parent = el.parentNode;
+    try {
+      const initialCount = document.querySelectorAll('.blur-item, .unblurred-item').length;
+      console.log(`[BLUR] Removing ${initialCount} blur elements`);
 
-      if (parent && el.isConnected) {
-        // Only replace if element is still in the DOM
-        const textNode = document.createTextNode(text);
-        try {
-          parent.replaceChild(textNode, el);
-          // Normalize parent to merge adjacent text nodes
-          parent.normalize();
-        } catch (e) {
-          // Element might have been removed already if it was nested
-          console.debug('Element already removed:', e);
+      // Process all blur items in reverse order to avoid issues with nested elements
+      const blurElements = Array.from(document.querySelectorAll('.blur-item, .unblurred-item'));
+      const processedParents = new Set();
+
+      blurElements.forEach(el => {
+        const text = el.textContent;
+        const parent = el.parentNode;
+
+        if (parent && el.isConnected && !processedParents.has(parent)) {
+          // Track parents to avoid double-processing
+          processedParents.add(parent);
+
+          // Get all blur children of this parent
+          const siblingBlurs = Array.from(parent.querySelectorAll('.blur-item, .unblurred-item'));
+
+          // Replace all blur elements in this parent with text nodes
+          siblingBlurs.forEach(blurEl => {
+            if (blurEl.isConnected) {
+              const textNode = document.createTextNode(blurEl.textContent);
+              try {
+                parent.replaceChild(textNode, blurEl);
+              } catch (e) {
+                console.debug('Element already removed:', e);
+              }
+            }
+          });
+
+          // Normalize parent once after all replacements to merge adjacent text nodes
+          try {
+            parent.normalize();
+          } catch (e) {
+            console.debug('Failed to normalize parent:', e);
+          }
         }
-      }
-    });
+      });
 
-    processedNodes = new WeakSet();
+      const finalCount = document.querySelectorAll('.blur-item, .unblurred-item').length;
+      if (finalCount > 0) {
+        console.warn(`[BLUR] ${finalCount} blur elements remain after removal - possible duplication source`);
+      }
+
+      processedNodes = new WeakSet();
+    } finally {
+      // Always clear the processing flag
+      isProcessingBlurs = false;
+    }
   }
 
   function reapplyBlurs() {
-    // Disconnect observer to prevent infinite loop
-    if (mutationObserver) {
-      mutationObserver.disconnect();
-    }
+    // Set processing flag for atomic operation
+    isProcessingBlurs = true;
+    console.log('[BLUR] Starting reapply operation');
 
-    removeAllBlurs();
+    try {
+      // Disconnect observer to prevent infinite loop
+      if (mutationObserver) {
+        mutationObserver.disconnect();
+      }
 
-    // Clear custom blurs and zones
-    document.querySelectorAll('.custom-blur-element').forEach(el => {
-      el.classList.remove('custom-blur-element');
-      el.style.filter = '';
-    });
-    customBlurs.clear();
+      // Remove all existing blur elements first
+      removeAllBlurs();
 
-    document.querySelectorAll('.blur-zone').forEach(zone => zone.remove());
-    blurZones = [];
+      // Clear custom blurs and zones
+      document.querySelectorAll('.custom-blur-element').forEach(el => {
+        el.classList.remove('custom-blur-element');
+        el.style.filter = '';
+      });
+      customBlurs.clear();
 
-    processedNodes = new WeakSet();
+      document.querySelectorAll('.blur-zone').forEach(zone => zone.remove());
+      blurZones = [];
 
-    loadConfigForCurrentSite(() => {
-      blurSensitiveInfo(document.body);
+      // Reset processed nodes tracking
+      processedNodes = new WeakSet();
 
-      // Re-enable observer after processing
+      // Load config and reapply blurs atomically
+      loadConfigForCurrentSite(() => {
+        try {
+          console.log('[BLUR] Reapplying blurs to document');
+          blurSensitiveInfo(document.body);
+          console.log('[BLUR] Reapply operation completed');
+        } finally {
+          // Clear processing flag and re-enable observer
+          isProcessingBlurs = false;
+
+          if (mutationObserver) {
+            mutationObserver.observe(document.body, {
+              childList: true,
+              subtree: true
+            });
+          }
+        }
+      });
+    } catch (error) {
+      console.error('[BLUR] Error during reapply operation:', error);
+      // Ensure flag is cleared even on error
+      isProcessingBlurs = false;
+
+      // Re-enable observer
       if (mutationObserver) {
         mutationObserver.observe(document.body, {
           childList: true,
           subtree: true
         });
       }
-    });
+    }
   }
 
   function toggleAllBlurs() {
@@ -1228,7 +1378,7 @@ async function init() {
         if (request.action === 'updateSettings') {
           console.log('[BLUR] Updating settings:', request.settings);
           settings = request.settings;
-          reapplyBlurs();
+          debouncedReapplyBlurs();
         } else if (request.action === 'toggleAllBlurs') {
           toggleAllBlurs();
           updatePowerButtonState();
@@ -1237,7 +1387,7 @@ async function init() {
           sendResponse({ count: blurCount });
           return true;
         } else if (request.action === 'reapplyBlurs') {
-          reapplyBlurs();
+          debouncedReapplyBlurs();
         } else if (request.action === 'toggleToolbar') {
           const isVisible = toggleToolbar();
           sendResponse({ toolbarVisible: isVisible });
