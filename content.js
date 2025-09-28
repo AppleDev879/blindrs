@@ -83,6 +83,12 @@
         border-color: rgba(255, 193, 7, 0.5);
         box-shadow: 0 1px 3px rgba(255, 193, 7, 0.2);
       }
+      .blur-item.power-off,
+      .unblurred-item.power-off {
+        cursor: not-allowed !important;
+        opacity: 0.6;
+        pointer-events: none;
+      }
       .blur-toolbar {
         position: fixed;
         top: 20px;
@@ -495,6 +501,12 @@
   }
 
   function toggleBlur(element) {
+    // Don't allow toggling when power is off
+    if (blursHidden) {
+      console.debug('[BLUR] Toggle disabled - power is off');
+      return;
+    }
+
     const beforeCount = document.querySelectorAll('.blur-item, .unblurred-item').length;
     console.debug(`[BLUR] Toggle blur clicked. Current blur count: ${beforeCount}`);
 
@@ -688,6 +700,10 @@
     if (blursHidden) {
       document.querySelectorAll('.blur-item').forEach(el => {
         el.style.filter = `blur(${blurIntensity}px)`;
+        el.classList.remove('power-off');
+      });
+      document.querySelectorAll('.unblurred-item').forEach(el => {
+        el.classList.remove('power-off');
       });
       customBlurs.forEach((data) => {
         const element = data.element;
@@ -704,6 +720,10 @@
     } else {
       document.querySelectorAll('.blur-item').forEach(el => {
         el.style.filter = 'none';
+        el.classList.add('power-off');
+      });
+      document.querySelectorAll('.unblurred-item').forEach(el => {
+        el.classList.add('power-off');
       });
       customBlurs.forEach((data) => {
         const element = data.element;
@@ -1452,9 +1472,13 @@ async function init() {
 
           // Apply the new power state immediately
           if (blursHidden) {
-            // Hide all blurs
+            // Hide all blurs and add power-off class
             document.querySelectorAll('.blur-item').forEach(el => {
               el.style.filter = 'none';
+              el.classList.add('power-off');
+            });
+            document.querySelectorAll('.unblurred-item').forEach(el => {
+              el.classList.add('power-off');
             });
             customBlurs.forEach((data) => {
               const element = data.element;
@@ -1468,9 +1492,13 @@ async function init() {
               }
             });
           } else {
-            // Show all blurs
+            // Show all blurs and remove power-off class
             document.querySelectorAll('.blur-item').forEach(el => {
               el.style.filter = `blur(${blurIntensity}px)`;
+              el.classList.remove('power-off');
+            });
+            document.querySelectorAll('.unblurred-item').forEach(el => {
+              el.classList.remove('power-off');
             });
             customBlurs.forEach((data) => {
               const element = data.element;

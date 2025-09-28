@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Disabled Click Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            background: #f9f9f9;
+            border-radius: 5px;
+        }
+        .instructions {
+            background: #e3f2fd;
+            border: 1px solid #2196F3;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .step {
+            margin: 10px 0;
+            padding: 10px;
+            background: #fff;
+            border-left: 4px solid #4CAF50;
+        }
+        .test-data {
+            font-family: monospace;
+            font-size: 14px;
+            background: white;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            margin: 10px 0;
+        }
+        .power-control {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .status-indicator {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .status-on {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .status-off {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        h3 {
+            margin-top: 0;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Disabled Click Test</h1>
+
+    <div class="instructions">
+        <h3>📋 Test Instructions</h3>
+        <p><strong>This test verifies that clicking on blur items is disabled when the power button is off.</strong></p>
+
+        <div class="step">
+            <strong>Step 1:</strong> Ensure the extension is enabled and blur items appear below.
+        </div>
+
+        <div class="step">
+            <strong>Step 2:</strong> Try clicking on blurred items when power is ON. They should toggle visibility normally.
+        </div>
+
+        <div class="step">
+            <strong>Step 3:</strong> Use the toolbar power button or popup to turn OFF the extension power.
+        </div>
+
+        <div class="step">
+            <strong>Step 4:</strong> Notice that blur items become faded (opacity 0.6) with "not-allowed" cursor.
+        </div>
+
+        <div class="step">
+            <strong>Step 5:</strong> Try clicking on blur items when power is OFF. Clicks should be completely ignored.
+        </div>
+
+        <div class="step">
+            <strong>Step 6:</strong> Turn power back ON and verify clicking works again.
+        </div>
+    </div>
+
+    <div class="power-control">
+        <h3>🔋 Power Control</h3>
+        <p>Use the extension popup or toolbar to toggle power on/off. The status indicator below should update automatically:</p>
+        <div id="powerStatus" class="status-indicator status-on">Power Status: Loading...</div>
+    </div>
+
+    <div class="test-section">
+        <h3>📊 Test Data - Try clicking these when power is on vs off</h3>
+
+        <div class="test-data">
+            Phone Numbers: 555-123-4567 and (555) 987-6543
+        </div>
+
+        <div class="test-data">
+            Email Addresses: admin@company.com and support@example.org
+        </div>
+
+        <div class="test-data">
+            SSN: 123-45-6789 and 987-65-4321
+        </div>
+
+        <div class="test-data">
+            Credit Cards: 4532-1234-5678-9010 and 3782 822463 10005
+        </div>
+
+        <div class="test-data">
+            Dollar Amounts: $1,234.56 and $99.99
+        </div>
+
+        <div class="test-data">
+            Mixed Content: Call 555-111-2222 to pay $500.00 using card 4111-1111-1111-1111
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h3>✅ Expected Behavior</h3>
+        <ul>
+            <li><strong>Power ON:</strong> Blur items are clickable with normal cursor, opacity 1.0</li>
+            <li><strong>Power OFF:</strong> Blur items are NOT clickable, "not-allowed" cursor, opacity 0.6</li>
+            <li><strong>Visual feedback:</strong> Clear distinction between enabled/disabled states</li>
+            <li><strong>Console logs:</strong> "Toggle disabled - power is off" when attempting to click while disabled</li>
+            <li><strong>State preservation:</strong> Manual exceptions made when power was on should remain when toggling power</li>
+        </ul>
+    </div>
+
+    <script>
+        let checkInterval;
+
+        function checkPowerState() {
+            // Monitor blur items for power-off class
+            const blurItems = document.querySelectorAll('.blur-item, .unblurred-item');
+            const powerOffItems = document.querySelectorAll('.blur-item.power-off, .unblurred-item.power-off');
+            const statusElement = document.getElementById('powerStatus');
+
+            if (blurItems.length === 0) {
+                statusElement.textContent = 'Power Status: Waiting for blur items...';
+                statusElement.className = 'status-indicator';
+                return;
+            }
+
+            if (powerOffItems.length > 0) {
+                statusElement.textContent = `Power Status: OFF (${powerOffItems.length}/${blurItems.length} items disabled)`;
+                statusElement.className = 'status-indicator status-off';
+            } else {
+                statusElement.textContent = `Power Status: ON (${blurItems.length} items active)`;
+                statusElement.className = 'status-indicator status-on';
+            }
+        }
+
+        function startMonitoring() {
+            console.log('=== Disabled Click Test Page ===');
+            console.log('Monitoring power state and blur item visibility...');
+
+            // Check power state every 500ms
+            checkInterval = setInterval(checkPowerState, 500);
+
+            // Initial check after extension loads
+            setTimeout(checkPowerState, 2000);
+        }
+
+        // Start monitoring when page loads
+        setTimeout(startMonitoring, 1000);
+
+        // Add click listeners to monitor click attempts
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('blur-item') || e.target.classList.contains('unblurred-item')) {
+                if (e.target.classList.contains('power-off')) {
+                    console.log('🚫 Click attempt on disabled blur item (should be ignored):', e.target.textContent);
+                } else {
+                    console.log('✅ Click on enabled blur item:', e.target.textContent);
+                }
+            }
+        });
+
+        // Cleanup interval when page unloads
+        window.addEventListener('beforeunload', function() {
+            if (checkInterval) {
+                clearInterval(checkInterval);
+            }
+        });
+    </script>
+</body>
+</html>
