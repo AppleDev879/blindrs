@@ -192,6 +192,26 @@
       background: #5568d3;
     }
 
+    .reset-btn {
+      padding: 4px 8px;
+      border: 1px solid #ddd;
+      border-radius: 3px;
+      background: #f8f8f8;
+      cursor: pointer;
+      font-size: 11px;
+      transition: all 0.2s;
+    }
+
+    .reset-btn:hover {
+      background: #e0e0e0;
+      border-color: #ccc;
+    }
+
+    .reset-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
     /* Custom scrollbar */
     ::-webkit-scrollbar {
       width: 6px;
@@ -219,6 +239,11 @@
   <div class="stats">
     <span id="statsText" class="stats-text">Loading...</span>
     <span id="blurCountText" class="blur-count"></span>
+  </div>
+
+  <div class="stats">
+    <span id="exceptionText" class="stats-text">Manual Exceptions: <span id="exceptionCount">0</span></span>
+    <button id="resetExceptionsBtn" class="reset-btn" title="Reset all manual exceptions for this site">🔄 Reset</button>
   </div>
 
   <div class="presets">

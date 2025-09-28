@@ -71,6 +71,17 @@
       .unblurred-item {
         position: relative;
         display: inline-block;
+        background: linear-gradient(135deg, rgba(255, 193, 7, 0.1) 0%, rgba(255, 193, 7, 0.05) 100%);
+        border: 1px solid rgba(255, 193, 7, 0.3);
+        border-radius: 3px;
+        padding: 1px 3px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+      .unblurred-item:hover {
+        background: linear-gradient(135deg, rgba(255, 193, 7, 0.15) 0%, rgba(255, 193, 7, 0.08) 100%);
+        border-color: rgba(255, 193, 7, 0.5);
+        box-shadow: 0 1px 3px rgba(255, 193, 7, 0.2);
       }
       .blur-toolbar {
         position: fixed;
@@ -1148,6 +1159,7 @@
   function addManualException(text, type, action) {
     const key = getExceptionKey(text, type);
     manualExceptions.set(key, action);
+    updateBadge();
   }
 
   function hasManualException(text, type) {
@@ -1167,6 +1179,15 @@
       exceptions.push({ text: text.substring(type.length + 1), type, action });
     });
     return exceptions;
+  }
+
+  function updateBadge() {
+    chrome.runtime.sendMessage({
+      action: 'updateBadge',
+      count: manualExceptions.size
+    }).catch(() => {
+      // Ignore errors if background script isn't available
+    });
   }
 
   function serializeCustomBlurs() {
@@ -1309,6 +1330,9 @@
         });
       }
 
+      // Update badge with current exception count
+      updateBadge();
+
       if (callback) callback();
     });
   } catch (error) {
@@ -1446,6 +1470,17 @@ async function init() {
           updatePowerButtonState();
         } else if (request.action === 'getPowerState') {
           sendResponse({ powerState: !blursHidden });
+          return true;
+        } else if (request.action === 'getExceptionCount') {
+          sendResponse({ count: manualExceptions.size });
+          return true;
+        } else if (request.action === 'resetSiteExceptions') {
+          console.log('[BLUR] Resetting all manual exceptions for current site');
+          manualExceptions.clear();
+          saveConfigForCurrentSite();
+          updateBadge();
+          debouncedReapplyBlurs();
+          sendResponse({ success: true, count: 0 });
           return true;
         }
       } catch (error) {

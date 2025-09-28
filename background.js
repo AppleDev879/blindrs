@@ -81,7 +81,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
   }
 });
 
-// Handle messages for power state synchronization
+// Handle messages for power state synchronization and badge updates
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'syncPowerState') {
     // Broadcast power state change to all tabs
@@ -99,8 +99,39 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     });
     sendResponse({ success: true });
     return true;
+  } else if (request.action === 'updateBadge') {
+    updateBadge(request.count, sender.tab?.id);
+    sendResponse({ success: true });
+    return true;
   }
 });
+
+// Update badge with exception count
+function updateBadge(count, tabId) {
+  if (count > 0) {
+    chrome.action.setBadgeText({
+      text: count.toString(),
+      tabId: tabId
+    });
+    chrome.action.setBadgeBackgroundColor({
+      color: '#ff6b35', // Orange color for exceptions
+      tabId: tabId
+    });
+    chrome.action.setTitle({
+      title: `Privacy Blur - ${count} manual exception${count === 1 ? '' : 's'} on this site`,
+      tabId: tabId
+    });
+  } else {
+    chrome.action.setBadgeText({
+      text: '',
+      tabId: tabId
+    });
+    chrome.action.setTitle({
+      title: 'Privacy Blur',
+      tabId: tabId
+    });
+  }
+}
 
 // Handle keyboard shortcuts
 chrome.commands.onCommand.addListener((command) => {

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Manual Exception Reset Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            background: #f9f9f9;
+            border-radius: 5px;
+        }
+        .test-content {
+            font-family: monospace;
+            font-size: 14px;
+            background: white;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            margin: 10px 0;
+        }
+        .instructions {
+            background: #e3f2fd;
+            border: 1px solid #2196F3;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .step {
+            margin: 10px 0;
+            padding: 10px;
+            background: #fff;
+            border-left: 4px solid #4CAF50;
+        }
+        h3 {
+            margin-top: 0;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Manual Exception Reset Test</h1>
+
+    <div class="instructions">
+        <h3>📋 Test Instructions</h3>
+        <p><strong>This test verifies the manual exception reset functionality works correctly.</strong></p>
+
+        <div class="step">
+            <strong>Step 1:</strong> Open the extension popup and verify the extension is enabled with default patterns (phone, email, SSN, credit card, dollar amounts).
+        </div>
+
+        <div class="step">
+            <strong>Step 2:</strong> Note the initial "Manual Exceptions" count in the popup (should be 0).
+        </div>
+
+        <div class="step">
+            <strong>Step 3:</strong> Click on the blurred items below to unblur them manually. Watch the badge count and popup exception count update.
+        </div>
+
+        <div class="step">
+            <strong>Step 4:</strong> Verify unblurred items have the amber highlighting.
+        </div>
+
+        <div class="step">
+            <strong>Step 5:</strong> Use the "Reset" button in the popup to clear all manual exceptions.
+        </div>
+
+        <div class="step">
+            <strong>Step 6:</strong> Verify items return to being blurred and the exception count returns to 0.
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h3>🔍 Test Data - Click blurred items to unblur them</h3>
+
+        <div class="test-content">
+            <strong>Phone Numbers:</strong><br>
+            Contact support at 555-123-4567 or (555) 987-6543
+        </div>
+
+        <div class="test-content">
+            <strong>Email Addresses:</strong><br>
+            Send reports to admin@company.com or support@example.org
+        </div>
+
+        <div class="test-content">
+            <strong>Social Security Numbers:</strong><br>
+            SSN: 123-45-6789 for reference number 456-78-9012
+        </div>
+
+        <div class="test-content">
+            <strong>Credit Card Numbers:</strong><br>
+            Payment: 4532-1234-5678-9010 or Amex: 3782 822463 10005
+        </div>
+
+        <div class="test-content">
+            <strong>Dollar Amounts:</strong><br>
+            Total cost: $1,234.56 with tax of $99.99
+        </div>
+
+        <div class="test-content">
+            <strong>Mixed Content:</strong><br>
+            Call 555-111-2222 to pay $500.00 using card 4111-1111-1111-1111 or email billing@test.com
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h3>✅ Expected Behavior</h3>
+        <ul>
+            <li><strong>Initial state:</strong> All sensitive data should be blurred</li>
+            <li><strong>Manual exceptions:</strong> Clicking blurred items should unblur them with amber highlighting</li>
+            <li><strong>Popup count:</strong> Exception count should update as you unblur items</li>
+            <li><strong>Badge count:</strong> Extension badge should show current exception count</li>
+            <li><strong>Reset functionality:</strong> Reset button should clear all exceptions and re-blur items</li>
+            <li><strong>Persistence:</strong> Exceptions should persist after page reload until reset</li>
+        </ul>
+    </div>
+
+    <script>
+        // Add some debugging info
+        setTimeout(() => {
+            console.log('=== Exception Reset Test Page ===');
+            console.log('Waiting for extension to process the page...');
+
+            setTimeout(() => {
+                const blurItems = document.querySelectorAll('.blur-item, .unblurred-item');
+                console.log(`Found ${blurItems.length} blur items on page`);
+                console.log('Click on blurred items to test manual exceptions');
+                console.log('Check popup for exception count and reset functionality');
+            }, 2000);
+        }, 1000);
+    </script>
+</body>
+</html>
