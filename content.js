@@ -236,6 +236,12 @@
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         cursor: move;
         user-select: none;
+        transition: opacity 0.3s, transform 0.3s;
+      }
+      .blur-toolbar.hidden {
+        opacity: 0;
+        transform: translateX(20px);
+        pointer-events: none;
       }
       .blur-toolbar.dragging {
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
@@ -246,10 +252,15 @@
         border: none;
         border-radius: 6px;
         padding: 8px 12px;
-        font-size: 13px;
+        font-size: 16px;
         font-weight: 500;
         cursor: pointer;
         transition: background 0.2s;
+        min-width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
       }
       .blur-toolbar-btn:hover {
         background: #0056b3;
@@ -262,6 +273,36 @@
       }
       .blur-toolbar-btn.power-off:hover {
         background: #c82333;
+      }
+      .blur-toolbar-btn.close-btn {
+        background: #6c757d;
+      }
+      .blur-toolbar-btn.close-btn:hover {
+        background: #5a6268;
+      }
+      .blur-banner {
+        position: fixed;
+        left: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        background: white;
+        border-radius: 0 8px 8px 0;
+        box-shadow: 2px 0 8px rgba(0, 0, 0, 0.15);
+        padding: 12px 8px;
+        z-index: 999998;
+        cursor: pointer;
+        transition: transform 0.2s, box-shadow 0.2s;
+        user-select: none;
+        writing-mode: vertical-rl;
+        text-orientation: mixed;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        font-size: 13px;
+        font-weight: 500;
+        color: #333;
+      }
+      .blur-banner:hover {
+        transform: translateY(-50%) translateX(2px);
+        box-shadow: 3px 0 12px rgba(0, 0, 0, 0.2);
       }
       .blur-intensity-label {
         font-size: 13px;
@@ -630,23 +671,35 @@
   function createToolbar() {
     if (toolbar) return;
 
+    const banner = document.createElement('div');
+    banner.className = 'blur-banner';
+    banner.textContent = 'Blur Toolbar';
+    banner.title = 'Click to show/hide toolbar';
+    document.body.appendChild(banner);
+
     toolbar = document.createElement('div');
     toolbar.className = 'blur-toolbar';
     toolbar.innerHTML = `
       <span class="profile-badge" id="profileBadge" title="Active Profile">⚙️</span>
       <button class="blur-toolbar-btn" id="powerBtn" title="Toggle all blurs on/off">⚡</button>
-      <button class="blur-toolbar-btn" id="pickElementBtn">Pick Element</button>
-      <button class="blur-toolbar-btn" id="drawZoneBtn">Draw Zone</button>
+      <button class="blur-toolbar-btn" id="pickElementBtn" title="Pick an element to blur">🖱️</button>
+      <button class="blur-toolbar-btn" id="drawZoneBtn" title="Draw a zone to blur">✏️</button>
       <span class="blur-intensity-label">Blur Intensity</span>
       <input type="range" class="blur-intensity-slider" id="blurIntensitySlider" min="1" max="20" value="${blurIntensity}" step="0.5">
       <span class="blur-intensity-value" id="blurIntensityValue">${blurIntensity}px</span>
+      <button class="blur-toolbar-btn close-btn" id="closeToolbarBtn" title="Hide toolbar">✕</button>
     `;
 
     document.body.appendChild(toolbar);
 
+    banner.addEventListener('click', () => {
+      toolbar.classList.toggle('hidden');
+    });
+
     const powerBtn = toolbar.querySelector('#powerBtn');
     const pickBtn = toolbar.querySelector('#pickElementBtn');
     const drawZoneBtn = toolbar.querySelector('#drawZoneBtn');
+    const closeBtn = toolbar.querySelector('#closeToolbarBtn');
     const slider = toolbar.querySelector('#blurIntensitySlider');
     const valueDisplay = toolbar.querySelector('#blurIntensityValue');
 
@@ -656,6 +709,9 @@
     });
     pickBtn.addEventListener('click', toggleElementPicker);
     drawZoneBtn.addEventListener('click', toggleZoneDrawing);
+    closeBtn.addEventListener('click', () => {
+      toolbar.classList.add('hidden');
+    });
 
     slider.addEventListener('input', (e) => {
       blurIntensity = parseFloat(e.target.value);
@@ -707,14 +763,12 @@
 
     if (pickerActive) {
       pickBtn.classList.add('active');
-      pickBtn.textContent = 'Click Element';
       document.body.style.cursor = 'crosshair';
       document.addEventListener('mouseover', highlightElement);
       document.addEventListener('mouseout', removeHighlight);
       document.addEventListener('click', selectElement, true);
     } else {
       pickBtn.classList.remove('active');
-      pickBtn.textContent = 'Pick Element';
       document.body.style.cursor = '';
       document.removeEventListener('mouseover', highlightElement);
       document.removeEventListener('mouseout', removeHighlight);
@@ -811,11 +865,9 @@
         toggleElementPicker();
       }
       drawZoneBtn.classList.add('active');
-      drawZoneBtn.textContent = 'Drawing...';
       startZoneDrawing();
     } else {
       drawZoneBtn.classList.remove('active');
-      drawZoneBtn.textContent = 'Draw Zone';
     }
   }
 
