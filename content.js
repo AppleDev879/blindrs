@@ -1221,17 +1221,36 @@
         const element = data.element;
         if (element && element.isConnected) {
           // Filter out 'custom-blur-element' class when generating selector
-          const classes = element.className.split(' ').filter(cls => cls && cls !== 'custom-blur-element').join('.');
-          const selector = element.tagName.toLowerCase() +
-                          (element.id ? `#${element.id}` : '') +
-                          (classes ? `.${classes}` : '');
+          const classList = element.className.split(' ').filter(cls => cls && cls !== 'custom-blur-element');
+          const classesStr = classList.length > 0 ? classList.join('.') : '';
+
+          // Build selector with fallback strategies
+          let selector = element.tagName.toLowerCase();
+          if (element.id) {
+            selector += `#${element.id}`;
+          } else if (classesStr) {
+            selector += `.${classesStr}`;
+          } else {
+            // Fallback: use nth-child if no id or stable classes
+            const parent = element.parentElement;
+            if (parent) {
+              const siblings = Array.from(parent.children).filter(child =>
+                child.tagName.toLowerCase() === element.tagName.toLowerCase()
+              );
+              const index = siblings.indexOf(element);
+              if (index >= 0) {
+                selector += `:nth-of-type(${index + 1})`;
+              }
+            }
+          }
+
           const blurItem = {
             elemId: elemId,  // Store the original key
             selector: selector, // Store CSS selector for finding element
             intensity: data.intensity
           };
           blurs.push(blurItem);
-          console.log('[BLUR] Serialized custom blur:', blurItem);
+          console.log('[BLUR] Serialized custom blur with selector:', selector, 'for element:', element);
         }
       } catch (e) {
         console.warn('[BLUR] Error serializing custom blur:', e);
@@ -1337,9 +1356,12 @@
         config.customBlurs.forEach(blurData => {
           console.log('[BLUR] Attempting to restore custom blur:', blurData);
           try {
+            console.log('[BLUR] Searching for element with selector:', blurData.selector);
             const element = document.querySelector(blurData.selector);
+            console.log('[BLUR] Query result:', element ? 'FOUND' : 'NOT FOUND');
+
             if (element) {
-              console.log('[BLUR] Found element for custom blur:', blurData.selector);
+              console.log('[BLUR] Found element:', element.tagName, element.id || 'no-id', element.className || 'no-classes');
               const removeBlurHandler = function(e) {
                 e.stopPropagation();
                 e.preventDefault();
@@ -1360,6 +1382,16 @@
               console.log('[BLUR] Restored custom blur with key:', key);
             } else {
               console.warn('[BLUR] Element not found for selector:', blurData.selector);
+
+              // Debug: try to find similar elements
+              const tagName = blurData.selector.split(/[#.]/)[0];
+              if (tagName) {
+                const similarElements = document.querySelectorAll(tagName);
+                console.log(`[BLUR] Found ${similarElements.length} elements with tag '${tagName}':`);
+                similarElements.forEach((el, i) => {
+                  console.log(`  ${i + 1}. ${el.tagName}${el.id ? '#' + el.id : ''}${el.className ? '.' + el.className.split(' ').join('.') : ''}`);
+                });
+              }
             }
           } catch (e) {
             console.warn('Failed to restore custom blur:', e);
