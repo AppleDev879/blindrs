@@ -1227,16 +1227,54 @@
     });
   }
 
-  function init() {
-    chrome.storage.sync.get(settings, (loadedSettings) => {
-      settings = loadedSettings;
-      injectStyles();
-      createToolbar();
+  async function init() {
+    console.log('[BLUR] Init starting...');
+    injectStyles();
+    createToolbar();
 
-      loadConfigForCurrentSite(() => {
-        blurSensitiveInfo(document.body);
-        setupObserver();
+    const domain = getDomain();
+    console.log('[BLUR] Domain:', domain);
+
+    const profileId = await new Promise((resolve) => {
+      chrome.storage.sync.get(['siteProfiles', 'defaultProfile'], (data) => {
+        const siteProfiles = data.siteProfiles || {};
+        const defaultProfile = data.defaultProfile || 'default';
+        const resolved = siteProfiles[domain] || defaultProfile;
+        console.log('[BLUR] Profile ID:', resolved, 'siteProfiles:', siteProfiles, 'defaultProfile:', defaultProfile);
+        resolve(resolved);
       });
+    });
+
+    console.log('[BLUR] Requesting profile:', profileId);
+    const profile = await new Promise((resolve) => {
+      chrome.runtime.sendMessage({ action: 'getProfile', profileId }, (response) => {
+        console.log('[BLUR] Profile response:', response);
+        if (chrome.runtime.lastError) {
+          console.error('[BLUR] Error getting profile:', chrome.runtime.lastError);
+          resolve(null);
+        } else {
+          resolve(response);
+        }
+      });
+    });
+
+    if (profile) {
+      console.log('[BLUR] Setting profile switches:', profile.switches);
+      settings = {
+        ...profile.switches,
+        customPatterns: profile.customPatterns || []
+      };
+    } else {
+      console.warn('[BLUR] No profile loaded, using defaults');
+      settings = getDefaultSettings();
+    }
+
+    console.log('[BLUR] Final settings:', settings);
+
+    loadConfigForCurrentSite(() => {
+      blurSensitiveInfo(document.body);
+      setupObserver();
+      console.log('[BLUR] Init complete');
     });
   }
 

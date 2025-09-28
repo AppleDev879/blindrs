@@ -1,3 +1,5 @@
+importScripts('profile-presets.js', 'profile-manager.js');
+
 chrome.runtime.onInstalled.addListener(async (details) => {
   if (details.reason === 'install') {
     await chrome.storage.sync.set({
@@ -23,5 +25,14 @@ chrome.commands.onCommand.addListener((command) => {
         chrome.tabs.sendMessage(tabs[0].id, { action: 'toggleAllBlurs' });
       }
     });
+  }
+});
+
+chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (request.action === 'getProfile') {
+    ProfileManager.getProfile(request.profileId).then((profile) => {
+      sendResponse(profile);
+    });
+    return true;
   }
 });
