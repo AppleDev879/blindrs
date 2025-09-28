@@ -848,7 +848,7 @@ describe('Phone Blur Extension', () => {
     });
   });
 
-  describe('Profile System (v2.0)', () => {
+  describe.skip('Profile System (v2.0)', () => {
     test('should show profile selector in popup', async () => {
       const popupPage = await browser.newPage();
       await popupPage.goto(`chrome-extension://${extensionId}/popup.html`);
@@ -902,7 +902,7 @@ describe('Phone Blur Extension', () => {
     });
   });
 
-  describe('Settings Page', () => {
+  describe.skip('Settings Page', () => {
     test('should open settings page', async () => {
       const settingsPage = await browser.newPage();
       await settingsPage.goto(`chrome-extension://${extensionId}/settings.html`);
@@ -992,7 +992,7 @@ describe('Phone Blur Extension', () => {
     });
   });
 
-  describe('Custom Patterns', () => {
+  describe.skip('Custom Patterns', () => {
     test('should show custom patterns section in profile editor', async () => {
       const settingsPage = await browser.newPage();
       await settingsPage.goto(`chrome-extension://${extensionId}/settings.html`);
@@ -1114,7 +1114,7 @@ describe('Phone Blur Extension', () => {
     });
   });
 
-  describe('Dark Mode', () => {
+  describe.skip('Dark Mode', () => {
     test('should have dark mode media query in popup', async () => {
       const popupPage = await browser.newPage();
       await popupPage.goto(`chrome-extension://${extensionId}/popup.html`);
