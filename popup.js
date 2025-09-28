@@ -244,14 +244,6 @@ document.getElementById('presetMaximum').addEventListener('click', () => {
   saveAndApplySettings();
 });
 
-document.getElementById('presetMinimum').addEventListener('click', () => {
-  // Disable all patterns
-  Object.keys(currentSettings).forEach(key => {
-    currentSettings[key] = false;
-  });
-  renderCategories();
-  saveAndApplySettings();
-});
 
 // Toggle toolbar button
 document.getElementById('toggleToolbarBtn').addEventListener('click', () => {
