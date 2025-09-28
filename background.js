@@ -30,15 +30,10 @@ chrome.commands.onCommand.addListener((command) => {
 });
 
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-  console.log('[BG] Message received:', request);
-
   if (request.action === 'getProfile') {
-    console.log('[BG] Getting profile:', request.profileId);
-
     // First check built-in profiles
     const builtinProfile = getPresetProfile(request.profileId);
     if (builtinProfile) {
-      console.log('[BG] Found builtin profile:', builtinProfile);
       sendResponse(builtinProfile);
       return true;
     }
@@ -49,11 +44,9 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       const customProfile = customProfiles[request.profileId];
 
       if (customProfile) {
-        console.log('[BG] Found custom profile:', customProfile);
         sendResponse(customProfile);
       } else {
         // Fallback to default profile
-        console.log('[BG] Profile not found, returning default');
         const defaultProfile = getPresetProfile('default');
         sendResponse(defaultProfile);
       }

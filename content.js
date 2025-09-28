@@ -208,6 +208,7 @@
   let pickerActive = false;
   let zoneDrawingActive = false;
   let toolbar = null;
+  let mutationObserver = null;
 
   function injectStyles() {
     const style = document.createElement('style');
@@ -587,7 +588,7 @@
   }
 
   function setupObserver() {
-    const observer = new MutationObserver((mutations) => {
+    mutationObserver = new MutationObserver((mutations) => {
       mutations.forEach((mutation) => {
         mutation.addedNodes.forEach((node) => {
           if (node.nodeType === Node.ELEMENT_NODE) {
@@ -612,7 +613,7 @@
       });
     });
 
-    observer.observe(document.body, {
+    mutationObserver.observe(document.body, {
       childList: true,
       subtree: true
     });
@@ -627,6 +628,11 @@
   }
 
   function reapplyBlurs() {
+    // Temporarily disconnect observer to prevent infinite loop
+    if (mutationObserver) {
+      mutationObserver.disconnect();
+    }
+
     removeAllBlurs();
 
     document.querySelectorAll('.custom-blur-element').forEach(el => {
@@ -642,6 +648,14 @@
 
     loadConfigForCurrentSite(() => {
       blurSensitiveInfo(document.body);
+
+      // Re-enable observer after processing is complete
+      if (mutationObserver) {
+        mutationObserver.observe(document.body, {
+          childList: true,
+          subtree: true
+        });
+      }
     });
   }
 
@@ -1228,29 +1242,24 @@
   }
 
   async function init() {
-    console.log('[BLUR] Init starting...');
     injectStyles();
     createToolbar();
 
     const domain = getDomain();
-    console.log('[BLUR] Domain:', domain);
 
     const profileId = await new Promise((resolve) => {
       chrome.storage.sync.get(['siteProfiles', 'defaultProfile'], (data) => {
         const siteProfiles = data.siteProfiles || {};
         const defaultProfile = data.defaultProfile || 'default';
         const resolved = siteProfiles[domain] || defaultProfile;
-        console.log('[BLUR] Profile ID:', resolved, 'siteProfiles:', siteProfiles, 'defaultProfile:', defaultProfile);
         resolve(resolved);
       });
     });
 
-    console.log('[BLUR] Requesting profile:', profileId);
     const profile = await new Promise((resolve) => {
       chrome.runtime.sendMessage({ action: 'getProfile', profileId }, (response) => {
-        console.log('[BLUR] Profile response:', response);
         if (chrome.runtime.lastError) {
-          console.error('[BLUR] Error getting profile:', chrome.runtime.lastError.message || chrome.runtime.lastError);
+          console.error('Error getting profile:', chrome.runtime.lastError.message || chrome.runtime.lastError);
           resolve(null);
         } else {
           resolve(response);
@@ -1259,22 +1268,17 @@
     });
 
     if (profile) {
-      console.log('[BLUR] Setting profile switches:', profile.switches);
       settings = {
         ...profile.switches,
         customPatterns: profile.customPatterns || []
       };
     } else {
-      console.warn('[BLUR] No profile loaded, using defaults');
       settings = getDefaultSettings();
     }
-
-    console.log('[BLUR] Final settings:', settings);
 
     loadConfigForCurrentSite(() => {
       blurSensitiveInfo(document.body);
       setupObserver();
-      console.log('[BLUR] Init complete');
     });
   }
 

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Profile Test Page</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .section h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        .data {
+            background: #f5f5f5;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Extension Profile Test Page</h1>
+
+    <div class="section">
+        <h3>Default Profile Patterns (Should blur in default):</h3>
+        <div class="data">Phone: 555-123-4567</div>
+        <div class="data">Email: test@example.com</div>
+        <div class="data">SSN: 123-45-6789</div>
+        <div class="data">Credit Card: 4111-1111-1111-1111</div>
+        <div class="data">Dollar Amount: $1,234.56</div>
+    </div>
+
+    <div class="section">
+        <h3>Maximum Profile Only (Should NOT blur in default, SHOULD blur in maximum):</h3>
+        <div class="data" id="passport-test">Passport: A12345678</div>
+        <div class="data" id="license-test">Driver's License: D1234567</div>
+        <div class="data" id="ip-test">IP Address: 192.168.1.100</div>
+        <div class="data" id="mac-test">MAC Address: 00:11:22:33:44:55</div>
+        <div class="data" id="uuid-test">UUID: 550e8400-e29b-41d4-a716-446655440000</div>
+        <div class="data" id="vin-test">VIN: 1HGBH41JXMN109186</div>
+        <div class="data" id="bitcoin-test">Bitcoin: 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa</div>
+        <div class="data" id="iban-test">IBAN: DE89370400440532013000</div>
+    </div>
+
+    <div class="section">
+        <h3>Test Instructions:</h3>
+        <ol>
+            <li>Open extension popup</li>
+            <li>With DEFAULT profile: Count blur items (should be ~5)</li>
+            <li>Switch to MAXIMUM profile and apply to site</li>
+            <li>Count blur items again (should be ~13)</li>
+            <li>Check console for [BLUR] debug logs</li>
+        </ol>
+    </div>
+
+    <script>
+        // Helper to count blurs
+        function countBlurs() {
+            const blurs = document.querySelectorAll('.blur-item');
+            console.log('Blur count:', blurs.length);
+            blurs.forEach(b => console.log('Blurred:', b.textContent));
+            return blurs.length;
+        }
+
+        // Add button to check blur count
+        const btn = document.createElement('button');
+        btn.textContent = 'Count Blurs';
+        btn.style.cssText = 'padding: 10px 20px; font-size: 16px; margin: 20px;';
+        btn.onclick = () => {
+            const count = countBlurs();
+            alert(`Found ${count} blur items`);
+        };
+        document.body.appendChild(btn);
+    </script>
+</body>
+</html>
