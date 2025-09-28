@@ -436,6 +436,7 @@
     const tagName = parent.tagName.toLowerCase();
     if (['script', 'style', 'noscript', 'iframe'].includes(tagName)) return false;
     if (parent.classList.contains('blur-item')) return false;
+    if (parent.closest('.blur-toolbar') || parent.closest('.blur-banner') || parent.closest('.blur-zone')) return false;
 
     return true;
   }
@@ -590,8 +591,21 @@
       mutations.forEach((mutation) => {
         mutation.addedNodes.forEach((node) => {
           if (node.nodeType === Node.ELEMENT_NODE) {
+            if (node.classList && (node.classList.contains('blur-toolbar') ||
+                node.classList.contains('blur-banner') ||
+                node.classList.contains('blur-zone') ||
+                node.classList.contains('zone-drawing-overlay') ||
+                node.classList.contains('zone-selection-box'))) {
+              return;
+            }
             blurSensitiveInfo(node);
           } else if (node.nodeType === Node.TEXT_NODE && node.parentElement) {
+            const parent = node.parentElement;
+            if (parent.closest('.blur-toolbar') ||
+                parent.closest('.blur-banner') ||
+                parent.closest('.blur-zone')) {
+              return;
+            }
             blurSensitiveInfo(node.parentElement);
           }
         });
@@ -624,7 +638,6 @@
     document.querySelectorAll('.blur-zone').forEach(zone => zone.remove());
     blurZones = [];
 
-    manualExceptions.clear();
     processedNodes = new WeakSet();
 
     loadConfigForCurrentSite(() => {
