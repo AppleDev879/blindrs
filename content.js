@@ -365,12 +365,8 @@
 
   function toggleAllBlurs() {
     if (blursHidden) {
-      document.querySelectorAll('[data-blurrable="true"]').forEach(el => {
+      document.querySelectorAll('.blur-item').forEach(el => {
         el.style.filter = `blur(${blurIntensity}px)`;
-        if (!el.classList.contains('blur-item')) {
-          el.classList.add('blur-item');
-          el.style.cursor = '';
-        }
       });
       customBlurs.forEach((data, elementId) => {
         const element = data.element;
@@ -385,7 +381,7 @@
       });
       blursHidden = false;
     } else {
-      document.querySelectorAll('[data-blurrable="true"]').forEach(el => {
+      document.querySelectorAll('.blur-item').forEach(el => {
         el.style.filter = 'none';
       });
       customBlurs.forEach((data, elementId) => {
@@ -435,8 +431,11 @@
     slider.addEventListener('input', (e) => {
       blurIntensity = parseFloat(e.target.value);
       valueDisplay.textContent = `${blurIntensity}px`;
+      // Always update intensity, but only apply if blurs are visible
       document.querySelectorAll('.blur-item').forEach(el => {
-        el.style.filter = `blur(${blurIntensity}px)`;
+        if (el.style.filter && el.style.filter !== 'none') {
+          el.style.filter = `blur(${blurIntensity}px)`;
+        }
       });
       applyCustomBlurs();
       updateBlurZonesIntensity();
@@ -776,7 +775,10 @@
   }
 
   function getDomain() {
-    return window.location.hostname;
+    if (window.location.protocol === 'file:') {
+      return window.location.pathname;
+    }
+    return window.location.hostname || window.location.href;
   }
 
   function serializeCustomBlurs() {

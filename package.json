@@ -1,0 +1,16 @@
+{
+  "name": "phone-blur-extension",
+  "version": "1.0.0",
+  "description": "Chrome extension that automatically blurs sensitive information",
+  "scripts": {
+    "test": "jest"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testTimeout": 30000
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "puppeteer": "^24.1.0"
+  }
+}

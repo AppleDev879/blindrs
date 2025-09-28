@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Blur Extension Test Page</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 40px;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    .section {
+      margin: 30px 0;
+      padding: 20px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+    }
+    h2 {
+      color: #333;
+      margin-top: 0;
+    }
+    .test-element {
+      padding: 10px;
+      margin: 10px 0;
+      background: #f5f5f5;
+      border-radius: 4px;
+    }
+    #custom-blur-target {
+      padding: 20px;
+      background: #e3f2fd;
+      border: 2px solid #2196f3;
+      border-radius: 8px;
+      margin: 20px 0;
+    }
+    #zone-target-area {
+      width: 400px;
+      height: 200px;
+      background: #fff3e0;
+      border: 2px dashed #ff9800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 20px 0;
+    }
+  </style>
+</head>
+<body>
+  <h1>Phone Blur Extension Test Page</h1>
+
+  <div class="section" id="phone-section">
+    <h2>Phone Numbers</h2>
+    <p class="test-element">Call me at <span id="phone-1">555-123-4567</span></p>
+    <p class="test-element">Office: <span id="phone-2">(555) 987-6543</span></p>
+    <p class="test-element">Mobile: <span id="phone-3">555.444.3333</span></p>
+    <p class="test-element">International: <span id="phone-4">+1-555-222-1111</span></p>
+  </div>
+
+  <div class="section" id="email-section">
+    <h2>Email Addresses</h2>
+    <p class="test-element">Contact: <span id="email-1">john.doe@example.com</span></p>
+    <p class="test-element">Support: <span id="email-2">support@company.org</span></p>
+  </div>
+
+  <div class="section" id="ssn-section">
+    <h2>Social Security Numbers</h2>
+    <p class="test-element">SSN: <span id="ssn-1">123-45-6789</span></p>
+    <p class="test-element">Tax ID: <span id="ssn-2">987-65-4321</span></p>
+  </div>
+
+  <div class="section" id="dollar-section">
+    <h2>Dollar Amounts</h2>
+    <p class="test-element">Price: <span id="dollar-1">$1,234.56</span></p>
+    <p class="test-element">Total: <span id="dollar-2">$999.99</span></p>
+    <p class="test-element">Budget: <span id="dollar-3">$5,000,000.00</span></p>
+  </div>
+
+  <div class="section" id="credit-card-section">
+    <h2>Credit Card Numbers</h2>
+    <p class="test-element">Card: <span id="cc-1">4532-1234-5678-9010</span></p>
+    <p class="test-element">Amex: <span id="cc-2">3782 822463 10005</span></p>
+  </div>
+
+  <div class="section" id="custom-blur-section">
+    <h2>Custom Element Blur Target</h2>
+    <div id="custom-blur-target">
+      <p>This is a custom element that can be selected for blurring.</p>
+      <p>It contains sensitive company information.</p>
+    </div>
+  </div>
+
+  <div class="section" id="zone-section">
+    <h2>Blur Zone Target Area</h2>
+    <div id="zone-target-area">
+      <p>Draw a blur zone over this area</p>
+    </div>
+  </div>
+
+  <div class="section" id="mixed-content">
+    <h2>Mixed Content</h2>
+    <p class="test-element">
+      Contact <span id="mixed-email">sales@example.com</span> at
+      <span id="mixed-phone">555-111-2222</span> for pricing of
+      <span id="mixed-dollar">$10,000</span>.
+    </p>
+  </div>
+
+  <div class="section" id="dynamic-content">
+    <h2>Dynamic Content</h2>
+    <button id="add-phone-btn" onclick="addPhone()">Add Phone Number</button>
+    <div id="dynamic-phones"></div>
+  </div>
+
+  <script>
+    let phoneCount = 0;
+    function addPhone() {
+      phoneCount++;
+      const div = document.createElement('div');
+      div.className = 'test-element';
+      div.innerHTML = `New phone ${phoneCount}: <span id="dynamic-phone-${phoneCount}">555-${Math.floor(Math.random() * 900 + 100)}-${Math.floor(Math.random() * 9000 + 1000)}</span>`;
+      document.getElementById('dynamic-phones').appendChild(div);
+    }
+  </script>
+</body>
+</html>
