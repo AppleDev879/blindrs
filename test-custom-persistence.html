@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Custom Blur Persistence Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            background: #f9f9f9;
+            border-radius: 5px;
+        }
+        .instructions {
+            background: #e3f2fd;
+            border: 1px solid #2196F3;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .step {
+            margin: 10px 0;
+            padding: 10px;
+            background: #fff;
+            border-left: 4px solid #4CAF50;
+        }
+        .test-element {
+            margin: 15px 0;
+            padding: 15px;
+            background: #fff;
+            border: 2px solid #007bff;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .test-element:hover {
+            background: #f8f9fa;
+            border-color: #0056b3;
+        }
+        .test-element.custom-blur-element {
+            border-color: #dc3545;
+            background: #f8d7da;
+        }
+        .status-check {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .status-indicator {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-weight: bold;
+            font-family: monospace;
+        }
+        .status-ok {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .status-error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .status-unknown {
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+        }
+        h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        .reload-btn {
+            background: #2196F3;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        .reload-btn:hover {
+            background: #1976D2;
+        }
+        .element-stats {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Custom Blur Persistence Test</h1>
+
+    <div class="instructions">
+        <h3>📋 Test Instructions</h3>
+        <p><strong>This test verifies that both custom element blurs and custom blur zones persist correctly across page reloads.</strong></p>
+
+        <div class="step">
+            <strong>Step 1:</strong> Open the extension toolbar (use popup "🔧 Toolbar" button).
+        </div>
+
+        <div class="step">
+            <strong>Step 2:</strong> Use the "Pick Element" tool to blur some of the test elements below.
+        </div>
+
+        <div class="step">
+            <strong>Step 3:</strong> Use the "Draw Zone" tool to create blur zones over different areas.
+        </div>
+
+        <div class="step">
+            <strong>Step 4:</strong> Reload the page and verify both custom element blurs AND blur zones persist.
+        </div>
+
+        <div class="step">
+            <strong>Step 5:</strong> Check the status indicators below for persistence verification.
+        </div>
+    </div>
+
+    <div class="status-check">
+        <h3>🔍 Persistence Status</h3>
+        <div id="customBlursStatus" class="status-indicator status-unknown">Custom Element Blurs: Analyzing...</div>
+        <div id="blurZonesStatus" class="status-indicator status-unknown">Blur Zones: Analyzing...</div>
+        <div id="overallStatus" class="status-indicator status-unknown">Overall Persistence: Analyzing...</div>
+
+        <button class="reload-btn" onclick="location.reload()">🔄 Reload Page</button>
+        <button class="reload-btn" onclick="analyzeCustomPersistence()">🔍 Recheck Status</button>
+    </div>
+
+    <div class="test-section">
+        <h3>🎯 Test Elements (for custom element blurs)</h3>
+        <p>Use the extension's "Pick Element" tool to blur these elements:</p>
+
+        <div class="test-element" id="element1">
+            <strong>Test Element 1</strong>
+            <div class="element-stats">ID: element1, Classes: test-element</div>
+            <p>This element has an ID and can be targeted by custom blur.</p>
+        </div>
+
+        <div class="test-element" data-test="special">
+            <strong>Test Element 2</strong>
+            <div class="element-stats">No ID, Classes: test-element, Data: data-test="special"</div>
+            <p>This element has classes and data attributes.</p>
+        </div>
+
+        <div class="test-element">
+            <strong>Test Element 3</strong>
+            <div class="element-stats">No ID, Classes: test-element</div>
+            <p>This is a simpler element with just classes.</p>
+        </div>
+
+        <div class="test-element">
+            <strong>Test Element 4</strong>
+            <div class="element-stats">No ID, Classes: test-element</div>
+            <p>Another test element for comprehensive testing.</p>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h3>📐 Test Areas (for blur zones)</h3>
+        <p>Use the extension's "Draw Zone" tool to create blur zones over these areas:</p>
+
+        <div style="padding: 30px; background: linear-gradient(45deg, #ffeb3b, #ff9800); margin: 15px 0; border-radius: 10px;">
+            <h4>Zone Target Area 1</h4>
+            <p>This colorful area is a good target for blur zones. Draw a zone over this entire section.</p>
+        </div>
+
+        <div style="padding: 30px; background: linear-gradient(135deg, #e91e63, #9c27b0); color: white; margin: 15px 0; border-radius: 10px;">
+            <h4>Zone Target Area 2</h4>
+            <p>Another distinct area for testing zone persistence. Create a zone here too.</p>
+        </div>
+
+        <div style="padding: 30px; background: linear-gradient(90deg, #4caf50, #2196f3); color: white; margin: 15px 0; border-radius: 10px;">
+            <h4>Zone Target Area 3</h4>
+            <p>A third area to test multiple zone persistence across reloads.</p>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h3>✅ Expected Results</h3>
+        <ul>
+            <li><strong>Custom Element Blurs:</strong> Elements you blur should remain blurred after reload</li>
+            <li><strong>Blur Zones:</strong> Zone areas should persist and remain blurred after reload</li>
+            <li><strong>Click to Remove:</strong> Clicking blurred elements should remove the blur</li>
+            <li><strong>Zone Interaction:</strong> Zones should show toolbar on hover with pin/delete options</li>
+            <li><strong>Status Indicators:</strong> Should show green "OK" status for both persistence types</li>
+        </ul>
+    </div>
+
+    <script>
+        function analyzeCustomPersistence() {
+            console.log('=== Custom Blur Persistence Analysis ===');
+
+            // Check custom element blurs
+            const customBlurElements = document.querySelectorAll('.custom-blur-element');
+            const customBlursStatusEl = document.getElementById('customBlursStatus');
+
+            let customBlursStatus = 'unknown';
+            let customBlursText = '';
+
+            if (customBlurElements.length > 0) {
+                customBlursStatus = 'ok';
+                customBlursText = `✅ ${customBlurElements.length} custom element blur(s) found`;
+                console.log('Custom element blurs found:', customBlurElements.length);
+                customBlurElements.forEach((el, i) => {
+                    console.log(`  ${i + 1}. Element:`, el.tagName, el.className, el.textContent.substring(0, 50));
+                });
+            } else {
+                customBlursStatus = 'none';
+                customBlursText = '⭕ No custom element blurs found';
+                console.log('No custom element blurs found');
+            }
+
+            // Check blur zones
+            const blurZones = document.querySelectorAll('.blur-zone');
+            const blurZonesStatusEl = document.getElementById('blurZonesStatus');
+
+            let blurZonesStatus = 'unknown';
+            let blurZonesText = '';
+
+            if (blurZones.length > 0) {
+                blurZonesStatus = 'ok';
+                blurZonesText = `✅ ${blurZones.length} blur zone(s) found`;
+                console.log('Blur zones found:', blurZones.length);
+                blurZones.forEach((zone, i) => {
+                    const rect = zone.getBoundingClientRect();
+                    console.log(`  ${i + 1}. Zone: ${rect.width}x${rect.height} at (${rect.left}, ${rect.top})`);
+                });
+            } else {
+                blurZonesStatus = 'none';
+                blurZonesText = '⭕ No blur zones found';
+                console.log('No blur zones found');
+            }
+
+            // Overall status
+            const overallStatusEl = document.getElementById('overallStatus');
+            let overallStatus = 'unknown';
+            let overallText = '';
+
+            if (customBlursStatus === 'ok' && blurZonesStatus === 'ok') {
+                overallStatus = 'ok';
+                overallText = '✅ Both custom element blurs and blur zones are persisting correctly';
+            } else if (customBlursStatus === 'ok' || blurZonesStatus === 'ok') {
+                overallStatus = 'partial';
+                overallText = '⚠️ Only one type of custom blur is persisting correctly';
+            } else if (customBlursStatus === 'none' && blurZonesStatus === 'none') {
+                overallStatus = 'none';
+                overallText = '⭕ No custom blurs created yet - use the toolbar tools to create them';
+            } else {
+                overallStatus = 'error';
+                overallText = '❌ Unknown status - check console for details';
+            }
+
+            // Update UI
+            customBlursStatusEl.textContent = `Custom Element Blurs: ${customBlursText}`;
+            blurZonesStatusEl.textContent = `Blur Zones: ${blurZonesText}`;
+            overallStatusEl.textContent = `Overall Persistence: ${overallText}`;
+
+            // Set CSS classes
+            customBlursStatusEl.className = `status-indicator ${getStatusClass(customBlursStatus)}`;
+            blurZonesStatusEl.className = `status-indicator ${getStatusClass(blurZonesStatus)}`;
+            overallStatusEl.className = `status-indicator ${getStatusClass(overallStatus)}`;
+
+            return {
+                customBlurs: customBlursStatus,
+                blurZones: blurZonesStatus,
+                overall: overallStatus
+            };
+        }
+
+        function getStatusClass(status) {
+            switch (status) {
+                case 'ok':
+                    return 'status-ok';
+                case 'error':
+                case 'partial':
+                    return 'status-error';
+                default:
+                    return 'status-unknown';
+            }
+        }
+
+        // Run analysis after extension loads
+        setTimeout(() => {
+            console.log('=== Custom Blur Persistence Test Page ===');
+            analyzeCustomPersistence();
+        }, 2000);
+
+        // Re-run analysis periodically to catch async loading
+        let checkCount = 0;
+        const maxChecks = 10;
+
+        const checkInterval = setInterval(() => {
+            checkCount++;
+            console.log(`Check ${checkCount}/${maxChecks}`);
+
+            const result = analyzeCustomPersistence();
+
+            // Stop checking if we reach max checks
+            if (checkCount >= maxChecks) {
+                clearInterval(checkInterval);
+                console.log('Analysis complete. Final result:', result);
+            }
+        }, 1000);
+    </script>
+</body>
+</html>

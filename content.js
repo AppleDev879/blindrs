@@ -1215,14 +1215,18 @@
 
   function serializeCustomBlurs() {
     const blurs = [];
-    customBlurs.forEach((data, selector) => {
+    customBlurs.forEach((data, elemId) => {
       try {
         const element = data.element;
         if (element && element.isConnected) {
           const selector = element.tagName.toLowerCase() +
                           (element.id ? `#${element.id}` : '') +
                           (element.className ? `.${element.className.split(' ').join('.')}` : '');
-          blurs.push({ selector, intensity: data.intensity });
+          blurs.push({
+            elemId: elemId,  // Store the original key
+            selector: selector, // Store CSS selector for finding element
+            intensity: data.intensity
+          });
         }
       } catch (e) {}
     });
@@ -1332,7 +1336,7 @@
               };
 
               element.addEventListener('click', removeBlurHandler);
-              customBlurs.set(blurData.selector, { element, intensity: blurData.intensity });
+              customBlurs.set(blurData.elemId || blurData.selector, { element, intensity: blurData.intensity });
               element.classList.add('custom-blur-element');
               element.style.filter = `blur(${blurData.intensity}px)`;
             }
