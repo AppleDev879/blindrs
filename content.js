@@ -1220,9 +1220,11 @@
       try {
         const element = data.element;
         if (element && element.isConnected) {
+          // Filter out 'custom-blur-element' class when generating selector
+          const classes = element.className.split(' ').filter(cls => cls && cls !== 'custom-blur-element').join('.');
           const selector = element.tagName.toLowerCase() +
                           (element.id ? `#${element.id}` : '') +
-                          (element.className ? `.${element.className.split(' ').join('.')}` : '');
+                          (classes ? `.${classes}` : '');
           const blurItem = {
             elemId: elemId,  // Store the original key
             selector: selector, // Store CSS selector for finding element
