@@ -1215,6 +1215,7 @@
 
   function serializeCustomBlurs() {
     const blurs = [];
+    console.log('[BLUR] Serializing custom blurs, customBlurs.size:', customBlurs.size);
     customBlurs.forEach((data, elemId) => {
       try {
         const element = data.element;
@@ -1222,14 +1223,19 @@
           const selector = element.tagName.toLowerCase() +
                           (element.id ? `#${element.id}` : '') +
                           (element.className ? `.${element.className.split(' ').join('.')}` : '');
-          blurs.push({
+          const blurItem = {
             elemId: elemId,  // Store the original key
             selector: selector, // Store CSS selector for finding element
             intensity: data.intensity
-          });
+          };
+          blurs.push(blurItem);
+          console.log('[BLUR] Serialized custom blur:', blurItem);
         }
-      } catch (e) {}
+      } catch (e) {
+        console.warn('[BLUR] Error serializing custom blur:', e);
+      }
     });
+    console.log('[BLUR] Total custom blurs serialized:', blurs.length);
     return blurs;
   }
 
@@ -1260,6 +1266,8 @@
         toolbarVisible: toolbarVisible,
         lastUpdated: Date.now()
       };
+
+      console.log('[BLUR] Saving config for domain:', domain, config);
 
       chrome.storage.local.get(['siteConfigs'], (result) => {
         if (chrome.runtime.lastError) {
@@ -1304,7 +1312,11 @@
         const siteConfigs = result.siteConfigs || {};
         const config = siteConfigs[domain];
 
+        console.log('[BLUR] Loading config for domain:', domain);
+        console.log('[BLUR] Found config:', config);
+
       if (!config) {
+        console.log('[BLUR] No config found for domain:', domain);
         if (callback) callback();
         return;
       }
@@ -1319,10 +1331,13 @@
 
       // Load custom blurs
       if (config.customBlurs && config.customBlurs.length > 0) {
+        console.log('[BLUR] Loading custom blurs from config:', config.customBlurs.length);
         config.customBlurs.forEach(blurData => {
+          console.log('[BLUR] Attempting to restore custom blur:', blurData);
           try {
             const element = document.querySelector(blurData.selector);
             if (element) {
+              console.log('[BLUR] Found element for custom blur:', blurData.selector);
               const removeBlurHandler = function(e) {
                 e.stopPropagation();
                 e.preventDefault();
@@ -1336,14 +1351,21 @@
               };
 
               element.addEventListener('click', removeBlurHandler);
-              customBlurs.set(blurData.elemId || blurData.selector, { element, intensity: blurData.intensity });
+              const key = blurData.elemId || blurData.selector;
+              customBlurs.set(key, { element, intensity: blurData.intensity });
               element.classList.add('custom-blur-element');
               element.style.filter = `blur(${blurData.intensity}px)`;
+              console.log('[BLUR] Restored custom blur with key:', key);
+            } else {
+              console.warn('[BLUR] Element not found for selector:', blurData.selector);
             }
           } catch (e) {
             console.warn('Failed to restore custom blur:', e);
           }
         });
+        console.log('[BLUR] Custom blurs loaded, customBlurs.size:', customBlurs.size);
+      } else {
+        console.log('[BLUR] No custom blurs to load');
       }
 
       // Load blur zones
