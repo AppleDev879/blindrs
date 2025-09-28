@@ -136,6 +136,7 @@
 
         <button class="reload-btn" onclick="location.reload()">🔄 Reload Page</button>
         <button class="reload-btn" onclick="analyzeCustomPersistence()">🔍 Recheck Status</button>
+        <button class="reload-btn" onclick="clearTestStorage()">🗑️ Clear Storage</button>
     </div>
 
     <div class="test-section">
@@ -289,6 +290,21 @@
                 default:
                     return 'status-unknown';
             }
+        }
+
+        function clearTestStorage() {
+            console.log('=== Clearing Test Storage ===');
+            // Clear storage for this domain
+            chrome.storage.local.get(['siteConfigs'], (result) => {
+                const siteConfigs = result.siteConfigs || {};
+                const domain = window.location.href;
+                console.log('Clearing config for domain:', domain);
+                delete siteConfigs[domain];
+                chrome.storage.local.set({ siteConfigs }, () => {
+                    console.log('Storage cleared, reloading page...');
+                    location.reload();
+                });
+            });
         }
 
         // Run analysis after extension loads
