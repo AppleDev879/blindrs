@@ -755,6 +755,7 @@
       } else {
         toolbar.classList.add('hidden');
       }
+      saveConfigForCurrentSite(); // Save toolbar state
       return toolbarVisible;
     }
     return false;
@@ -807,6 +808,7 @@
     banner.addEventListener('click', () => {
       toolbar.classList.toggle('hidden');
       toolbarVisible = !toolbar.classList.contains('hidden');
+      saveConfigForCurrentSite(); // Save toolbar state
     });
 
     // Make toolbar draggable
@@ -853,6 +855,7 @@
     toolbar.querySelector('.close-btn').addEventListener('click', () => {
       toolbar.classList.add('hidden');
       toolbarVisible = false;
+      saveConfigForCurrentSite(); // Save toolbar state
     });
 
     // Blur intensity slider
@@ -1230,6 +1233,7 @@
         manualExceptions: serializeManualExceptions(),
         customBlurs: serializeCustomBlurs(),
         blurZones: serializeBlurZones(),
+        toolbarVisible: toolbarVisible,
         lastUpdated: Date.now()
       };
 
@@ -1328,6 +1332,19 @@
             console.warn('Failed to restore blur zone:', e);
           }
         });
+      }
+
+      // Restore toolbar visibility
+      if (config.toolbarVisible !== undefined) {
+        toolbarVisible = config.toolbarVisible;
+        const toolbar = document.querySelector('.blur-toolbar');
+        if (toolbar) {
+          if (toolbarVisible) {
+            toolbar.classList.remove('hidden');
+          } else {
+            toolbar.classList.add('hidden');
+          }
+        }
       }
 
       // Update badge with current exception count

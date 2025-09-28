@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Toolbar Persistence Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            background: #f9f9f9;
+            border-radius: 5px;
+        }
+        .instructions {
+            background: #e3f2fd;
+            border: 1px solid #2196F3;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .step {
+            margin: 10px 0;
+            padding: 10px;
+            background: #fff;
+            border-left: 4px solid #4CAF50;
+        }
+        .test-data {
+            font-family: monospace;
+            font-size: 14px;
+            background: white;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            margin: 10px 0;
+        }
+        .reload-btn {
+            background: #2196F3;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 0;
+        }
+        .reload-btn:hover {
+            background: #1976D2;
+        }
+        h3 {
+            margin-top: 0;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Toolbar Persistence Test</h1>
+
+    <div class="instructions">
+        <h3>📋 Test Instructions</h3>
+        <p><strong>This test verifies that the toolbar visibility state persists between page reloads and navigation.</strong></p>
+
+        <div class="step">
+            <strong>Step 1:</strong> Open the extension popup and ensure the extension is enabled.
+        </div>
+
+        <div class="step">
+            <strong>Step 2:</strong> Click the "🔧 Toolbar" button in the popup to show the toolbar.
+        </div>
+
+        <div class="step">
+            <strong>Step 3:</strong> Verify the toolbar appears on the page (usually in the top-right corner).
+        </div>
+
+        <div class="step">
+            <strong>Step 4:</strong> Click the "🔄 Reload Page" button below to reload the page.
+        </div>
+
+        <div class="step">
+            <strong>Step 5:</strong> After reload, verify the toolbar is still visible (should maintain its state).
+        </div>
+
+        <div class="step">
+            <strong>Step 6:</strong> Hide the toolbar using the popup button or toolbar's close button.
+        </div>
+
+        <div class="step">
+            <strong>Step 7:</strong> Reload again and verify the toolbar stays hidden.
+        </div>
+
+        <div class="step">
+            <strong>Step 8:</strong> Navigate to a different page and back to verify persistence across navigation.
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h3>🎯 Test Actions</h3>
+        <button class="reload-btn" onclick="location.reload()">🔄 Reload Page</button>
+        <button class="reload-btn" onclick="window.location.href='test-exception-reset.html'">📄 Navigate to Exception Test</button>
+        <button class="reload-btn" onclick="window.location.href='test-toolbar-persistence.html'">🔙 Back to This Page</button>
+    </div>
+
+    <div class="test-section">
+        <h3>📊 Test Data (to trigger blurs)</h3>
+        <div class="test-data">
+            Phone: 555-123-4567
+        </div>
+        <div class="test-data">
+            Email: test@example.com
+        </div>
+        <div class="test-data">
+            SSN: 123-45-6789
+        </div>
+        <div class="test-data">
+            Credit Card: 4532-1234-5678-9010
+        </div>
+        <div class="test-data">
+            Amount: $99.99
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h3>✅ Expected Behavior</h3>
+        <ul>
+            <li><strong>Toolbar shown:</strong> After showing toolbar and reloading, it should remain visible</li>
+            <li><strong>Toolbar hidden:</strong> After hiding toolbar and reloading, it should remain hidden</li>
+            <li><strong>Navigation:</strong> Toolbar state should persist when navigating between pages on the same domain</li>
+            <li><strong>Domain isolation:</strong> Each domain should maintain its own toolbar visibility state</li>
+        </ul>
+    </div>
+
+    <script>
+        // Add some debugging info
+        setTimeout(() => {
+            console.log('=== Toolbar Persistence Test Page ===');
+            console.log('Use popup to toggle toolbar visibility and test persistence');
+
+            setTimeout(() => {
+                const toolbar = document.querySelector('.blur-toolbar');
+                console.log('Toolbar element found:', toolbar !== null);
+                if (toolbar) {
+                    console.log('Toolbar visible:', !toolbar.classList.contains('hidden'));
+                }
+            }, 2000);
+        }, 1000);
+    </script>
+</body>
+</html>
