@@ -197,23 +197,6 @@ const BLUR_PROFILES = {
   }
 };
 
-const BLUR_PRESETS = {
-  basic: {
-    name: "Basic",
-    description: "Original 5 profiles only",
-    profiles: ["phone", "ssn", "email", "dollar", "creditCard"]
-  },
-  professional: {
-    name: "Professional",
-    description: "Business + financial data",
-    profiles: ["phone", "ssn", "email", "dollar", "creditCard"]
-  },
-  security: {
-    name: "High Security",
-    description: "All profiles enabled",
-    profiles: "all"
-  }
-};
 
 function getAllProfileIds() {
   const ids = [];
@@ -256,7 +239,6 @@ function getCategoryForProfile(profileId) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     BLUR_PROFILES,
-    BLUR_PRESETS,
     getAllProfileIds,
     getDefaultSettings,
     getProfileById,

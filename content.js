@@ -1161,9 +1161,13 @@
 
       if (callback) callback();
     });
+  } catch (error) {
+    console.warn('Error loading site config:', error);
+    if (callback) callback();
   }
+}
 
-  async function init() {
+async function init() {
     injectStyles();
     createToolbar();
 

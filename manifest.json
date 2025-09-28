@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Phone Number Blur",
   "version": "2.0",
-  "description": "Automatically blurs sensitive information with profile-based privacy protection",
+  "description": "Automatically blurs sensitive information with category-based privacy protection",
   "permissions": ["storage"],
   "action": {
     "default_popup": "popup.html",
