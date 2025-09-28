@@ -1250,7 +1250,7 @@
       chrome.runtime.sendMessage({ action: 'getProfile', profileId }, (response) => {
         console.log('[BLUR] Profile response:', response);
         if (chrome.runtime.lastError) {
-          console.error('[BLUR] Error getting profile:', chrome.runtime.lastError);
+          console.error('[BLUR] Error getting profile:', chrome.runtime.lastError.message || chrome.runtime.lastError);
           resolve(null);
         } else {
           resolve(response);

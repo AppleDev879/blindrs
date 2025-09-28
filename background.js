@@ -1,4 +1,5 @@
-importScripts('profile-presets.js', 'profile-manager.js');
+// Import profile presets
+importScripts('profile-presets.js');
 
 chrome.runtime.onInstalled.addListener(async (details) => {
   if (details.reason === 'install') {
@@ -29,10 +30,37 @@ chrome.commands.onCommand.addListener((command) => {
 });
 
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  console.log('[BG] Message received:', request);
+
   if (request.action === 'getProfile') {
-    ProfileManager.getProfile(request.profileId).then((profile) => {
-      sendResponse(profile);
+    console.log('[BG] Getting profile:', request.profileId);
+
+    // First check built-in profiles
+    const builtinProfile = getPresetProfile(request.profileId);
+    if (builtinProfile) {
+      console.log('[BG] Found builtin profile:', builtinProfile);
+      sendResponse(builtinProfile);
+      return true;
+    }
+
+    // Then check custom profiles
+    chrome.storage.sync.get(['blurProfiles'], (data) => {
+      const customProfiles = data.blurProfiles || {};
+      const customProfile = customProfiles[request.profileId];
+
+      if (customProfile) {
+        console.log('[BG] Found custom profile:', customProfile);
+        sendResponse(customProfile);
+      } else {
+        // Fallback to default profile
+        console.log('[BG] Profile not found, returning default');
+        const defaultProfile = getPresetProfile('default');
+        sendResponse(defaultProfile);
+      }
     });
-    return true;
+
+    return true; // Will respond asynchronously
   }
+
+  return false;
 });
