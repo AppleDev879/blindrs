@@ -285,42 +285,7 @@ document.getElementById('settingsBtn').addEventListener('click', () => {
   chrome.runtime.openOptionsPage();
 });
 
-// Reset exceptions button
-document.getElementById('resetExceptionsBtn').addEventListener('click', () => {
-  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-    if (tabs[0]) {
-      chrome.tabs.sendMessage(tabs[0].id, { action: 'resetSiteExceptions' }, (response) => {
-        if (response && response.success) {
-          console.log('Manual exceptions reset successfully');
-          // Update the exception count display
-          document.getElementById('exceptionCount').textContent = response.count;
-          updateResetButtonState(response.count);
-        }
-      });
-    }
-  });
-});
 
-function updateExceptionCount() {
-  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-    if (tabs[0]) {
-      chrome.tabs.sendMessage(tabs[0].id, { action: 'getExceptionCount' }, (response) => {
-        if (response && response.count !== undefined) {
-          document.getElementById('exceptionCount').textContent = response.count;
-          updateResetButtonState(response.count);
-        }
-      });
-    }
-  });
-}
-
-function updateResetButtonState(count) {
-  const resetBtn = document.getElementById('resetExceptionsBtn');
-  if (resetBtn) {
-    resetBtn.disabled = count === 0;
-    resetBtn.style.opacity = count === 0 ? '0.5' : '1';
-  }
-}
 
 // Get blur count and toolbar state
 chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
@@ -347,8 +312,6 @@ chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       }
     });
 
-    // Get exception count
-    updateExceptionCount();
   }
 });
 
