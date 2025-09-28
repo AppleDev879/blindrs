@@ -1250,7 +1250,7 @@
             intensity: data.intensity
           };
           blurs.push(blurItem);
-          console.log('[BLUR] Serialized custom blur with selector:', selector, 'for element:', element);
+          console.log('[BLUR] Serialized custom blur:', selector);
         }
       } catch (e) {
         console.warn('[BLUR] Error serializing custom blur:', e);
@@ -1354,14 +1354,10 @@
       if (config.customBlurs && config.customBlurs.length > 0) {
         console.log('[BLUR] Loading custom blurs from config:', config.customBlurs.length);
         config.customBlurs.forEach(blurData => {
-          console.log('[BLUR] Attempting to restore custom blur:', blurData);
           try {
-            console.log('[BLUR] Searching for element with selector:', blurData.selector);
             const element = document.querySelector(blurData.selector);
-            console.log('[BLUR] Query result:', element ? 'FOUND' : 'NOT FOUND');
 
             if (element) {
-              console.log('[BLUR] Found element:', element.tagName, element.id || 'no-id', element.className || 'no-classes');
               const removeBlurHandler = function(e) {
                 e.stopPropagation();
                 e.preventDefault();
