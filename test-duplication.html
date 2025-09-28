@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Text Duplication Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            background: #f9f9f9;
+        }
+        h2 {
+            color: #333;
+            margin-top: 0;
+        }
+        .test-text {
+            font-size: 18px;
+            line-height: 1.6;
+        }
+        .instructions {
+            background: #fffbdd;
+            padding: 15px;
+            border-left: 4px solid #ffc107;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>Text Duplication Bug Test</h1>
+
+    <div class="instructions">
+        <h3>Test Instructions:</h3>
+        <ol>
+            <li>Load this page with the extension active</li>
+            <li>Open the extension popup</li>
+            <li>Toggle categories on and off multiple times</li>
+            <li>Check if any text gets duplicated</li>
+        </ol>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 1: Phone Numbers</h2>
+        <p class="test-text">
+            Call me at 555-123-4567 or 555-987-6543.
+            You can also reach me at (555) 234-5678.
+        </p>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 2: Mixed Content</h2>
+        <p class="test-text">
+            My email is test@example.com and my phone is 555-111-2222.
+            Send payments of $1,234.56 to account 4111-1111-1111-1111.
+        </p>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 3: Adjacent Sensitive Data</h2>
+        <p class="test-text">
+            555-123-4567 555-987-6543 555-234-5678
+        </p>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 4: Inline Elements</h2>
+        <p class="test-text">
+            Contact: <strong>555-123-4567</strong> or <em>test@example.com</em>
+        </p>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 5: Dense Data</h2>
+        <div class="test-text">
+            SSN: 123-45-6789 | Phone: 555-123-4567 | Email: test@example.com |
+            Card: 4111-1111-1111-1111 | Amount: $9,999.99
+        </div>
+    </div>
+
+    <script>
+        // Monitor for text duplication
+        const originalContent = new Map();
+
+        document.querySelectorAll('.test-text').forEach((el, index) => {
+            originalContent.set(index, el.textContent.trim());
+        });
+
+        // Check for duplication every second
+        setInterval(() => {
+            let hasDuplication = false;
+            document.querySelectorAll('.test-text').forEach((el, index) => {
+                const current = el.textContent.trim();
+                const original = originalContent.get(index);
+
+                if (current.length > original.length * 1.5) {
+                    console.error(`DUPLICATION DETECTED in test section ${index + 1}!`);
+                    console.error(`Original length: ${original.length}, Current length: ${current.length}`);
+                    hasDuplication = true;
+                }
+            });
+
+            if (hasDuplication) {
+                document.body.style.border = '5px solid red';
+            } else {
+                document.body.style.border = '';
+            }
+        }, 1000);
+
+        console.log('Duplication monitor active. Page will get red border if duplication is detected.');
+    </script>
+</body>
+</html>

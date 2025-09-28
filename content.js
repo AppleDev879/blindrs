@@ -1,214 +1,58 @@
 (function() {
   'use strict';
 
-  const BLUR_PROFILES = {
-    personalIdentifiers: {
-      label: "Personal Identifiers",
-      icon: "🔍",
-      order: 1,
-      profiles: {
-        phone: {
-          id: "phone",
-          name: "Phone Numbers",
-          pattern: /(\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}|\d{3}[-.\s]\d{3}[-.\s]\d{4}|\(\d{3}\)\s?\d{3}[-.\s]\d{4}/g,
-          defaultEnabled: true
-        },
-        ssn: {
-          id: "ssn",
-          name: "Social Security Numbers",
-          pattern: /\b\d{3}-\d{2}-\d{4}\b/g,
-          defaultEnabled: true
-        },
-        passport: {
-          id: "passport",
-          name: "Passport Numbers",
-          pattern: /\b[A-Z]{1,2}\d{6,9}\b/g,
-          defaultEnabled: false
-        },
-        driversLicense: {
-          id: "driversLicense",
-          name: "Driver's License Numbers",
-          pattern: /\b[A-Z]{1,2}\d{5,8}\b|\b\d{7,9}\b/g,
-          defaultEnabled: false
-        },
-        dateOfBirth: {
-          id: "dateOfBirth",
-          name: "Dates of Birth",
-          pattern: /\b(?:0?[1-9]|1[0-2])\/(?:0?[1-9]|[12]\d|3[01])\/(?:19|20)\d{2}\b|\b(?:19|20)\d{2}-(?:0?[1-9]|1[0-2])-(?:0?[1-9]|[12]\d|3[01])\b/g,
-          defaultEnabled: false
-        }
-      }
-    },
-    financial: {
-      label: "Financial",
-      icon: "💰",
-      order: 2,
-      profiles: {
-        creditCard: {
-          id: "creditCard",
-          name: "Credit Card Numbers",
-          pattern: /\b\d{4}[-\s]?\d{4}[-\s]?\d{4}[-\s]?\d{4}\b|\b\d{4}[-\s]?\d{6}[-\s]?\d{5}\b/g,
-          defaultEnabled: true
-        },
-        dollar: {
-          id: "dollar",
-          name: "Dollar Amounts",
-          pattern: /\$\d{1,3}(?:,\d{3})*(?:\.\d{2})?|\$\d+(?:\.\d{2})?/g,
-          defaultEnabled: true
-        },
-        bankAccount: {
-          id: "bankAccount",
-          name: "Bank Account Numbers",
-          pattern: /\b\d{8,17}\b/g,
-          defaultEnabled: false
-        },
-        routingNumber: {
-          id: "routingNumber",
-          name: "Routing Numbers",
-          pattern: /\b\d{9}\b/g,
-          defaultEnabled: false
-        },
-        iban: {
-          id: "iban",
-          name: "IBAN Numbers",
-          pattern: /\b[A-Z]{2}\d{2}[A-Z0-9]{1,30}\b/g,
-          defaultEnabled: false
-        },
-        bitcoin: {
-          id: "bitcoin",
-          name: "Bitcoin Addresses",
-          pattern: /\b[13][a-km-zA-HJ-NP-Z1-9]{25,34}\b|bc1[a-z0-9]{39,87}\b/g,
-          defaultEnabled: false
-        }
-      }
-    },
-    communication: {
-      label: "Communication",
-      icon: "📧",
-      order: 3,
-      profiles: {
-        email: {
-          id: "email",
-          name: "Email Addresses",
-          pattern: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g,
-          defaultEnabled: true
-        },
-        url: {
-          id: "url",
-          name: "URLs",
-          pattern: /https?:\/\/(?:www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b(?:[-a-zA-Z0-9()@:%_\+.~#?&\/=]*)/g,
-          defaultEnabled: false
-        },
-        ipAddress: {
-          id: "ipAddress",
-          name: "IP Addresses",
-          pattern: /\b(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\b/g,
-          defaultEnabled: false
-        },
-        macAddress: {
-          id: "macAddress",
-          name: "MAC Addresses",
-          pattern: /\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b/g,
-          defaultEnabled: false
-        }
-      }
-    },
-    security: {
-      label: "Security & Authentication",
-      icon: "🔐",
-      order: 4,
-      profiles: {
-        apiKey: {
-          id: "apiKey",
-          name: "API Keys",
-          pattern: /\b(?:api[_-]?key|apikey)[:\s=]["']?([a-zA-Z0-9_\-]{20,})/gi,
-          defaultEnabled: false
-        },
-        jwtToken: {
-          id: "jwtToken",
-          name: "JWT Tokens",
-          pattern: /\beyJ[a-zA-Z0-9_-]*\.eyJ[a-zA-Z0-9_-]*\.[a-zA-Z0-9_-]*\b/g,
-          defaultEnabled: false
-        },
-        uuid: {
-          id: "uuid",
-          name: "UUIDs",
-          pattern: /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi,
-          defaultEnabled: false
-        }
-      }
-    },
-    healthcare: {
-      label: "Healthcare",
-      icon: "🏥",
-      order: 5,
-      profiles: {
-        medicalRecord: {
-          id: "medicalRecord",
-          name: "Medical Record Numbers",
-          pattern: /\b(?:MRN|MR|Medical Record)[:\s#]?\d{6,10}\b/gi,
-          defaultEnabled: false
-        },
-        insuranceId: {
-          id: "insuranceId",
-          name: "Insurance ID Numbers",
-          pattern: /\b[A-Z]{3}\d{9,12}\b/g,
-          defaultEnabled: false
-        }
-      }
-    },
-    vehicle: {
-      label: "Vehicle & Transportation",
-      icon: "🚗",
-      order: 6,
-      profiles: {
-        vin: {
-          id: "vin",
-          name: "VIN Numbers",
-          pattern: /\b[A-HJ-NPR-Z0-9]{17}\b/g,
-          defaultEnabled: false
-        },
-        licensePlate: {
-          id: "licensePlate",
-          name: "License Plates",
-          pattern: /\b[A-Z0-9]{2,3}[-\s]?[A-Z0-9]{3,4}\b/g,
-          defaultEnabled: false
-        }
-      }
-    }
-  };
+  // BLUR_PROFILES is loaded from profiles.js which is injected before this script
 
-  function getDefaultSettings() {
-    const settings = {};
-    Object.values(BLUR_PROFILES).forEach(category => {
-      Object.entries(category.profiles).forEach(([id, profile]) => {
-        settings[id] = profile.defaultEnabled;
-      });
-    });
-    return settings;
-  }
-
-  function getProfileById(profileId) {
-    for (const category of Object.values(BLUR_PROFILES)) {
-      if (category.profiles[profileId]) {
-        return category.profiles[profileId];
-      }
-    }
-    return null;
-  }
-
-  let settings = getDefaultSettings();
-
-  let processedNodes = new WeakSet();
-  let blursHidden = false;
+  let settings = {};
+  let manualExceptions = new Map();
   let customBlurs = new Map();
   let blurZones = [];
-  let manualExceptions = new Map();
-  let blurIntensity = 5;
-  let pickerActive = false;
-  let zoneDrawingActive = false;
-  let toolbar = null;
+  let processedNodes = new WeakSet();
+  let blursHidden = false;
+  let blurIntensity = 8;
   let mutationObserver = null;
+  let toolbarVisible = false; // Default to hidden
+
+  // Debounced save function
+  const saveConfigForCurrentSite = debounce(() => {
+    saveConfigNow();
+  }, 500);
+
+  function debounce(func, wait) {
+    let timeout;
+    return function(...args) {
+      clearTimeout(timeout);
+      timeout = setTimeout(() => func.apply(this, args), wait);
+    };
+  }
+
+  function getDefaultSettings() {
+    // Return default enabled patterns - basic privacy protection
+    return {
+      phone: true,
+      email: true,
+      ssn: true,
+      creditCard: true,
+      dollar: true,
+      passport: false,
+      driversLicense: false,
+      dateOfBirth: false,
+      bankAccount: false,
+      routingNumber: false,
+      iban: false,
+      bitcoin: false,
+      url: false,
+      ipAddress: false,
+      macAddress: false,
+      apiKey: false,
+      jwtToken: false,
+      uuid: false,
+      medicalRecord: false,
+      insuranceId: false,
+      vin: false,
+      licensePlate: false
+    };
+  }
 
   function injectStyles() {
     const style = document.createElement('style');
@@ -228,146 +72,65 @@
         right: 20px;
         background: white;
         border-radius: 8px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-        padding: 12px 16px;
-        z-index: 999999;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        padding: 10px;
+        z-index: 10000;
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 10px;
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        cursor: move;
-        user-select: none;
-        transition: opacity 0.3s, transform 0.3s;
       }
-      .blur-toolbar.hidden {
-        opacity: 0;
-        transform: translateX(20px);
-        pointer-events: none;
-      }
-      .blur-toolbar.dragging {
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-      }
-      .blur-toolbar-btn {
-        background: #007bff;
-        color: white;
+      .blur-toolbar button {
+        background: #f0f0f0;
         border: none;
-        border-radius: 6px;
+        border-radius: 4px;
         padding: 8px 12px;
-        font-size: 16px;
-        font-weight: 500;
         cursor: pointer;
+        font-size: 14px;
         transition: background 0.2s;
-        min-width: 36px;
-        height: 36px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
       }
-      .blur-toolbar-btn:hover {
-        background: #0056b3;
+      .blur-toolbar button:hover {
+        background: #e0e0e0;
       }
-      .blur-toolbar-btn.active {
-        background: #28a745;
+      .blur-toolbar button.active {
+        background: #007AFF;
+        color: white;
       }
-      .blur-toolbar-btn.power-off {
-        background: #dc3545;
-      }
-      .blur-toolbar-btn.power-off:hover {
-        background: #c82333;
-      }
-      .blur-toolbar-btn.close-btn {
-        background: #6c757d;
-      }
-      .blur-toolbar-btn.close-btn:hover {
-        background: #5a6268;
-      }
-      .blur-banner {
-        position: fixed;
-        left: 0;
-        top: 50%;
-        transform: translateY(-50%);
-        background: white;
-        border-radius: 0 8px 8px 0;
-        box-shadow: 2px 0 8px rgba(0, 0, 0, 0.15);
-        padding: 12px 8px;
-        z-index: 999998;
-        cursor: pointer;
-        transition: transform 0.2s, box-shadow 0.2s;
-        user-select: none;
-        writing-mode: vertical-rl;
-        text-orientation: mixed;
-        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        font-size: 13px;
-        font-weight: 500;
-        color: #333;
-      }
-      .blur-banner:hover {
-        transform: translateY(-50%) translateX(2px);
-        box-shadow: 3px 0 12px rgba(0, 0, 0, 0.2);
-      }
-      .blur-intensity-label {
-        font-size: 13px;
-        color: #666;
-        font-weight: 500;
-      }
-      .blur-intensity-slider {
-        width: 150px;
-        cursor: pointer;
-      }
-      .blur-intensity-value {
-        font-size: 13px;
-        color: #333;
-        font-weight: 600;
-        min-width: 35px;
-        text-align: right;
-      }
-      .profile-badge {
-        font-size: 16px;
+      .blur-toolbar .power-btn {
+        font-size: 20px;
         padding: 6px 10px;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        border-radius: 6px;
-        cursor: help;
-        user-select: none;
       }
-      .element-highlight {
-        outline: 3px solid #007bff !important;
-        outline-offset: 2px;
-        cursor: crosshair !important;
-        animation: borderSnap 0.2s cubic-bezier(0.34, 1, 0.64, 1);
+      .blur-toolbar .power-btn.all-hidden {
+        color: #999;
       }
-      @keyframes borderSnap {
-        0% {
-          outline-width: 0px;
-          outline-offset: 8px;
-          opacity: 0;
-        }
-        50% {
-          outline-width: 4px;
-        }
-        100% {
-          outline-width: 3px;
-          outline-offset: 2px;
-          opacity: 1;
-        }
+      .blur-toolbar .blur-count {
+        background: #007AFF;
+        color: white;
+        padding: 4px 8px;
+        border-radius: 12px;
+        font-size: 12px;
+        margin-left: 5px;
       }
-      .custom-blur-element {
-        transition: filter 0.2s;
-      }
-      .zone-drawing-overlay {
+      .blur-element-picker {
         position: fixed;
         top: 0;
         left: 0;
-        right: 0;
-        bottom: 0;
-        cursor: crosshair;
-        z-index: 999998;
-      }
-      .zone-selection-box {
-        position: fixed;
-        border: 2px dashed #007bff;
-        background: rgba(0, 123, 255, 0.1);
+        width: 100%;
+        height: 100%;
+        z-index: 9999;
         pointer-events: none;
-        z-index: 999998;
+      }
+      .blur-element-picker.active {
+        pointer-events: all;
+      }
+      .blur-highlight {
+        outline: 2px solid #007AFF;
+        outline-offset: 2px;
+        background-color: rgba(0, 122, 255, 0.1);
+      }
+      .custom-blur-element {
+        cursor: pointer;
+        position: relative;
       }
       .blur-zone {
         position: absolute;
@@ -375,7 +138,7 @@
         backdrop-filter: blur(var(--zone-blur-intensity, 10px));
         cursor: pointer;
         transition: backdrop-filter 0.2s, outline 0.2s;
-        z-index: 999998;
+        z-index: 9998;
         border-radius: 8px;
       }
       .blur-zone:hover {
@@ -398,9 +161,9 @@
         pointer-events: none;
         transition: opacity 0.2s;
         white-space: nowrap;
-        z-index: 999999;
+        z-index: 9999;
       }
-      .zone-toolbar.visible {
+      .blur-zone:hover .zone-toolbar {
         opacity: 1;
         pointer-events: auto;
       }
@@ -424,19 +187,55 @@
       .zone-toolbar-btn.danger:hover {
         background: #c82333;
       }
+      .blur-zone-drawing {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 9997;
+        cursor: crosshair;
+      }
+      .blur-zone-preview {
+        position: fixed;
+        border: 2px dashed #007AFF;
+        background: rgba(0, 122, 255, 0.1);
+        pointer-events: none;
+        z-index: 9998;
+      }
+      .blur-slider-container {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .blur-slider {
+        width: 100px;
+      }
+      .toolbar-drag-handle {
+        cursor: move;
+        padding: 5px;
+        color: #999;
+      }
+      .blur-toolbar.dragging {
+        opacity: 0.7;
+      }
     `;
     document.head.appendChild(style);
   }
 
   function isValidTextNode(node) {
-    if (!node || node.nodeType !== Node.TEXT_NODE) return false;
+    if (!node || !node.parentElement) return false;
 
     const parent = node.parentElement;
-    if (!parent) return false;
+    const tagName = parent.tagName?.toLowerCase();
 
-    const tagName = parent.tagName.toLowerCase();
-    if (['script', 'style', 'noscript', 'iframe'].includes(tagName)) return false;
-    if (parent.classList.contains('blur-item')) return false;
+    // Skip certain tags
+    if (['script', 'style', 'noscript', 'iframe', 'object', 'embed', 'img', 'textarea'].includes(tagName)) {
+      return false;
+    }
+
+    // Skip if already blurred or in toolbar
+    if (parent.classList?.contains('blur-item') || parent.classList?.contains('unblurred-item')) return false;
     if (parent.closest('.blur-toolbar') || parent.closest('.blur-banner') || parent.closest('.blur-zone')) return false;
 
     return true;
@@ -445,16 +244,17 @@
   function getAllMatches(text) {
     const allMatches = [];
 
-    // Built-in patterns
+    // Check patterns from BLUR_PROFILES
     Object.values(BLUR_PROFILES).forEach(category => {
-      Object.entries(category.profiles).forEach(([profileId, profile]) => {
-        if (!settings[profileId]) return;
+      Object.entries(category.profiles).forEach(([patternId, pattern]) => {
+        // Check if this pattern is enabled in settings
+        if (settings[patternId] !== true) return;
 
-        const regex = new RegExp(profile.pattern.source, profile.pattern.flags);
+        const regex = new RegExp(pattern.pattern.source, pattern.pattern.flags);
         let match;
         while ((match = regex.exec(text)) !== null) {
           allMatches.push({
-            type: profileId,
+            type: patternId,
             text: match[0],
             index: match.index
           });
@@ -462,154 +262,159 @@
       });
     });
 
-    // Custom patterns from active profile
+    // Custom patterns from settings
     if (settings.customPatterns && Array.isArray(settings.customPatterns)) {
       settings.customPatterns.forEach(customPattern => {
         if (!customPattern.enabled || !customPattern.pattern) return;
 
         try {
-          const regex = new RegExp(customPattern.pattern, customPattern.flags || 'g');
+          const regex = new RegExp(customPattern.pattern, 'gi');
           let match;
           while ((match = regex.exec(text)) !== null) {
             allMatches.push({
-              type: `custom-${customPattern.name}`,
+              type: 'custom',
               text: match[0],
               index: match.index
             });
           }
-        } catch (error) {
-          console.warn(`Invalid custom pattern "${customPattern.name}":`, error);
+        } catch (e) {
+          console.warn('Invalid custom pattern:', customPattern.pattern);
         }
       });
     }
 
-    allMatches.sort((a, b) => a.index - b.index);
-
-    const nonOverlapping = [];
-    let lastEnd = -1;
-
-    allMatches.forEach(match => {
-      if (match.index >= lastEnd) {
-        nonOverlapping.push(match);
-        lastEnd = match.index + match.text.length;
-      }
-    });
-
-    return nonOverlapping;
+    return allMatches;
   }
 
   function blurSensitiveInfo(rootNode) {
-    if (!rootNode || !rootNode.nodeType) return;
+    if (!rootNode) return;
 
     const walker = document.createTreeWalker(
       rootNode,
       NodeFilter.SHOW_TEXT,
       {
-        acceptNode: function(node) {
-          return isValidTextNode(node) && !processedNodes.has(node)
-            ? NodeFilter.FILTER_ACCEPT
-            : NodeFilter.FILTER_REJECT;
+        acceptNode: (node) => {
+          if (!isValidTextNode(node)) return NodeFilter.FILTER_REJECT;
+          if (processedNodes.has(node)) return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
         }
       }
     );
 
-    const nodesToProcess = [];
+    const nodes = [];
     let node;
     while (node = walker.nextNode()) {
-      const matches = getAllMatches(node.textContent);
-      if (matches.length > 0) {
-        nodesToProcess.push({ node, matches });
-      }
+      nodes.push(node);
     }
 
-    nodesToProcess.forEach(({ node: textNode, matches }) => {
-      processedNodes.add(textNode);
+    nodes.forEach(textNode => {
       const text = textNode.textContent;
+      if (!text || text.trim().length === 0) return;
+
+      const matches = getAllMatches(text);
+      if (matches.length === 0) return;
+
+      processedNodes.add(textNode);
+
+      // Sort matches by index
+      matches.sort((a, b) => a.index - b.index);
+
+      const parent = textNode.parentElement;
       const fragment = document.createDocumentFragment();
       let lastIndex = 0;
 
       matches.forEach(match => {
+        // Add text before match
         if (match.index > lastIndex) {
-          fragment.appendChild(
-            document.createTextNode(text.slice(lastIndex, match.index))
-          );
+          fragment.appendChild(document.createTextNode(text.substring(lastIndex, match.index)));
         }
+
+        // Check for manual exception
+        const exceptionKey = getExceptionKey(match.text, match.type);
+        const exceptionAction = getManualExceptionAction(match.text, match.type);
 
         const span = document.createElement('span');
         span.textContent = match.text;
-        span.dataset.type = match.type;
-        span.dataset.blurrable = 'true';
 
-        const exceptionAction = getManualExceptionAction(match.text, match.type);
         if (exceptionAction === 'unblur') {
           span.className = 'unblurred-item';
-          span.style.filter = 'none';
-          span.style.cursor = 'default';
         } else {
           span.className = 'blur-item';
           span.style.filter = `blur(${blurIntensity}px)`;
+          span.dataset.originalText = match.text;
+          span.dataset.blurType = match.type;
+
+          span.addEventListener('click', function(e) {
+            e.stopPropagation();
+            toggleBlur(this);
+          });
         }
-
-        span.addEventListener('click', function(e) {
-          e.stopPropagation();
-          const text = this.textContent;
-          const type = this.dataset.type;
-
-          if (this.classList.contains('blur-item')) {
-            e.preventDefault();
-            this.style.filter = 'none';
-            this.style.cursor = 'default';
-            this.classList.remove('blur-item');
-            this.classList.add('unblurred-item');
-            addManualException(text, type, 'unblur');
-            checkIfAllBlursRemoved();
-          } else {
-            this.style.filter = `blur(${blurIntensity}px)`;
-            this.style.cursor = 'pointer';
-            this.classList.remove('unblurred-item');
-            this.classList.add('blur-item');
-            const key = getExceptionKey(text, type);
-            manualExceptions.delete(key);
-            saveConfigNow();
-            checkIfAllBlursRemoved();
-          }
-        });
 
         fragment.appendChild(span);
         lastIndex = match.index + match.text.length;
       });
 
+      // Add remaining text
       if (lastIndex < text.length) {
-        fragment.appendChild(document.createTextNode(text.slice(lastIndex)));
+        fragment.appendChild(document.createTextNode(text.substring(lastIndex)));
       }
 
-      textNode.parentNode.replaceChild(fragment, textNode);
+      parent.replaceChild(fragment, textNode);
     });
+
+    updatePowerButtonState();
+  }
+
+  function toggleBlur(element) {
+    if (element.classList.contains('blur-item')) {
+      element.style.filter = 'none';
+      element.classList.remove('blur-item');
+      element.classList.add('unblurred-item');
+
+      const text = element.dataset.originalText;
+      const type = element.dataset.blurType;
+      addManualException(text, type, 'unblur');
+    } else if (element.classList.contains('unblurred-item')) {
+      element.style.filter = `blur(${blurIntensity}px)`;
+      element.classList.remove('unblurred-item');
+      element.classList.add('blur-item');
+
+      const text = element.textContent;
+      const type = element.dataset.blurType;
+      addManualException(text, type, 'blur');
+    }
+
+    checkIfAllBlursRemoved();
+    saveConfigForCurrentSite();
   }
 
   function setupObserver() {
+    if (mutationObserver) {
+      mutationObserver.disconnect();
+    }
+
     mutationObserver = new MutationObserver((mutations) => {
-      mutations.forEach((mutation) => {
-        mutation.addedNodes.forEach((node) => {
-          if (node.nodeType === Node.ELEMENT_NODE) {
-            if (node.classList && (node.classList.contains('blur-toolbar') ||
-                node.classList.contains('blur-banner') ||
-                node.classList.contains('blur-zone') ||
-                node.classList.contains('zone-drawing-overlay') ||
-                node.classList.contains('zone-selection-box'))) {
-              return;
+      mutations.forEach(mutation => {
+        if (mutation.type === 'childList') {
+          mutation.addedNodes.forEach(node => {
+            if (node.nodeType === Node.ELEMENT_NODE) {
+              // Skip toolbar and blur zones
+              if (node.classList?.contains('blur-toolbar') ||
+                  node.classList?.contains('blur-zone') ||
+                  node.closest('.blur-toolbar')) {
+                return;
+              }
+              blurSensitiveInfo(node);
+            } else if (node.nodeType === Node.TEXT_NODE) {
+              if (isValidTextNode(node) && !processedNodes.has(node)) {
+                const parent = node.parentElement;
+                if (parent) {
+                  blurSensitiveInfo(parent);
+                }
+              }
             }
-            blurSensitiveInfo(node);
-          } else if (node.nodeType === Node.TEXT_NODE && node.parentElement) {
-            const parent = node.parentElement;
-            if (parent.closest('.blur-toolbar') ||
-                parent.closest('.blur-banner') ||
-                parent.closest('.blur-zone')) {
-              return;
-            }
-            blurSensitiveInfo(node.parentElement);
-          }
-        });
+          });
+        }
       });
     });
 
@@ -620,21 +425,39 @@
   }
 
   function removeAllBlurs() {
-    const blurSpans = document.querySelectorAll('.blur-item, .unblurred-item');
-    blurSpans.forEach(span => {
-      const textNode = document.createTextNode(span.textContent);
-      span.parentNode.replaceChild(textNode, span);
+    // Process all blur items in reverse order to avoid issues with nested elements
+    const blurElements = Array.from(document.querySelectorAll('.blur-item, .unblurred-item'));
+
+    blurElements.forEach(el => {
+      const text = el.textContent;
+      const parent = el.parentNode;
+
+      if (parent && el.isConnected) {
+        // Only replace if element is still in the DOM
+        const textNode = document.createTextNode(text);
+        try {
+          parent.replaceChild(textNode, el);
+          // Normalize parent to merge adjacent text nodes
+          parent.normalize();
+        } catch (e) {
+          // Element might have been removed already if it was nested
+          console.debug('Element already removed:', e);
+        }
+      }
     });
+
+    processedNodes = new WeakSet();
   }
 
   function reapplyBlurs() {
-    // Temporarily disconnect observer to prevent infinite loop
+    // Disconnect observer to prevent infinite loop
     if (mutationObserver) {
       mutationObserver.disconnect();
     }
 
     removeAllBlurs();
 
+    // Clear custom blurs and zones
     document.querySelectorAll('.custom-blur-element').forEach(el => {
       el.classList.remove('custom-blur-element');
       el.style.filter = '';
@@ -649,7 +472,7 @@
     loadConfigForCurrentSite(() => {
       blurSensitiveInfo(document.body);
 
-      // Re-enable observer after processing is complete
+      // Re-enable observer after processing
       if (mutationObserver) {
         mutationObserver.observe(document.body, {
           childList: true,
@@ -664,7 +487,7 @@
       document.querySelectorAll('.blur-item').forEach(el => {
         el.style.filter = `blur(${blurIntensity}px)`;
       });
-      customBlurs.forEach((data, elementId) => {
+      customBlurs.forEach((data) => {
         const element = data.element;
         if (element && element.isConnected) {
           element.style.filter = `blur(${data.intensity}px)`;
@@ -680,7 +503,7 @@
       document.querySelectorAll('.blur-item').forEach(el => {
         el.style.filter = 'none';
       });
-      customBlurs.forEach((data, elementId) => {
+      customBlurs.forEach((data) => {
         const element = data.element;
         if (element && element.isConnected) {
           element.style.filter = 'none';
@@ -693,281 +516,288 @@
       });
       blursHidden = true;
     }
+    updatePowerButtonState();
+  }
+
+  function toggleToolbar() {
+    const toolbar = document.querySelector('.blur-toolbar');
+    if (toolbar) {
+      toolbarVisible = !toolbarVisible;
+      toolbar.style.display = toolbarVisible ? 'flex' : 'none';
+      return toolbarVisible;
+    }
+    return false;
+  }
+
+  function showToolbar() {
+    const toolbar = document.querySelector('.blur-toolbar');
+    if (toolbar) {
+      toolbarVisible = true;
+      toolbar.style.display = 'flex';
+    }
+  }
+
+  function hideToolbar() {
+    const toolbar = document.querySelector('.blur-toolbar');
+    if (toolbar) {
+      toolbarVisible = false;
+      toolbar.style.display = 'none';
+    }
   }
 
   function createToolbar() {
-    if (toolbar) return;
-
-    const banner = document.createElement('div');
-    banner.className = 'blur-banner';
-    banner.textContent = 'Blur Toolbar';
-    banner.title = 'Click to show/hide toolbar';
-    document.body.appendChild(banner);
-
-    toolbar = document.createElement('div');
+    const toolbar = document.createElement('div');
     toolbar.className = 'blur-toolbar';
+    toolbar.style.display = 'none'; // Hidden by default
     toolbar.innerHTML = `
-      <span class="profile-badge" id="profileBadge" title="Active Profile">⚙️</span>
-      <button class="blur-toolbar-btn" id="powerBtn" title="Toggle all blurs on/off">⚡</button>
-      <button class="blur-toolbar-btn" id="pickElementBtn" title="Pick an element to blur">🖱️</button>
-      <button class="blur-toolbar-btn" id="drawZoneBtn" title="Draw a zone to blur">✏️</button>
-      <span class="blur-intensity-label">Blur Intensity</span>
-      <input type="range" class="blur-intensity-slider" id="blurIntensitySlider" min="1" max="20" value="${blurIntensity}" step="0.5">
-      <span class="blur-intensity-value" id="blurIntensityValue">${blurIntensity}px</span>
-      <button class="blur-toolbar-btn close-btn" id="closeToolbarBtn" title="Hide toolbar">✕</button>
+      <span class="toolbar-drag-handle">⋮⋮</span>
+      <button class="power-btn" title="Toggle All Blurs">⏻</button>
+      <span class="blur-count">0</span>
+      <button id="elementPickerBtn" title="Select Element to Blur">🎯</button>
+      <button id="zoneDrawBtn" title="Draw Blur Zone">▭</button>
+      <div class="blur-slider-container">
+        <span>🔍</span>
+        <input type="range" class="blur-slider" min="1" max="20" value="8">
+        <span id="intensityValue">8px</span>
+      </div>
     `;
 
     document.body.appendChild(toolbar);
 
-    banner.addEventListener('click', () => {
-      toolbar.classList.toggle('hidden');
-    });
-
-    const powerBtn = toolbar.querySelector('#powerBtn');
-    const pickBtn = toolbar.querySelector('#pickElementBtn');
-    const drawZoneBtn = toolbar.querySelector('#drawZoneBtn');
-    const closeBtn = toolbar.querySelector('#closeToolbarBtn');
-    const slider = toolbar.querySelector('#blurIntensitySlider');
-    const valueDisplay = toolbar.querySelector('#blurIntensityValue');
-
-    powerBtn.addEventListener('click', () => {
-      toggleAllBlurs();
-      updatePowerButtonState();
-    });
-    pickBtn.addEventListener('click', toggleElementPicker);
-    drawZoneBtn.addEventListener('click', toggleZoneDrawing);
-    closeBtn.addEventListener('click', () => {
-      toolbar.classList.add('hidden');
-    });
-
-    slider.addEventListener('input', (e) => {
-      blurIntensity = parseFloat(e.target.value);
-      valueDisplay.textContent = `${blurIntensity}px`;
-      // Always update intensity, but only apply if blurs are visible
-      document.querySelectorAll('.blur-item').forEach(el => {
-        if (el.style.filter && el.style.filter !== 'none') {
-          el.style.filter = `blur(${blurIntensity}px)`;
-        }
-      });
-      applyCustomBlurs();
-      updateBlurZonesIntensity();
-    });
-
+    // Make toolbar draggable
     let isDragging = false;
-    let currentX, currentY, initialX, initialY;
+    let dragOffset = { x: 0, y: 0 };
 
-    toolbar.addEventListener('mousedown', (e) => {
-      if (e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT') return;
+    const handle = toolbar.querySelector('.toolbar-drag-handle');
+    handle.addEventListener('mousedown', (e) => {
       isDragging = true;
       toolbar.classList.add('dragging');
-      initialX = e.clientX - (toolbar.offsetLeft || 0);
-      initialY = e.clientY - (toolbar.offsetTop || 0);
+      dragOffset.x = e.clientX - toolbar.offsetLeft;
+      dragOffset.y = e.clientY - toolbar.offsetTop;
     });
 
     document.addEventListener('mousemove', (e) => {
-      if (!isDragging) return;
-      e.preventDefault();
-      currentX = e.clientX - initialX;
-      currentY = e.clientY - initialY;
-      toolbar.style.left = currentX + 'px';
-      toolbar.style.top = currentY + 'px';
-      toolbar.style.right = 'auto';
+      if (isDragging) {
+        toolbar.style.left = `${e.clientX - dragOffset.x}px`;
+        toolbar.style.top = `${e.clientY - dragOffset.y}px`;
+        toolbar.style.right = 'auto';
+      }
     });
 
     document.addEventListener('mouseup', () => {
-      if (isDragging) {
-        isDragging = false;
-        toolbar.classList.remove('dragging');
-      }
+      isDragging = false;
+      toolbar.classList.remove('dragging');
+    });
+
+    // Power button
+    toolbar.querySelector('.power-btn').addEventListener('click', () => {
+      toggleAllBlurs();
+    });
+
+    // Element picker
+    toolbar.querySelector('#elementPickerBtn').addEventListener('click', () => {
+      toggleElementPicker();
+    });
+
+    // Zone drawing
+    toolbar.querySelector('#zoneDrawBtn').addEventListener('click', () => {
+      toggleZoneDrawing();
+    });
+
+    // Blur intensity slider
+    const slider = toolbar.querySelector('.blur-slider');
+    const intensityValue = toolbar.querySelector('#intensityValue');
+
+    slider.addEventListener('input', (e) => {
+      blurIntensity = e.target.value;
+      intensityValue.textContent = `${blurIntensity}px`;
+
+      document.querySelectorAll('.blur-item').forEach(el => {
+        el.style.filter = `blur(${blurIntensity}px)`;
+      });
+
+      updateBlurZonesIntensity();
     });
 
     updatePowerButtonState();
   }
 
-  function toggleElementPicker() {
-    const pickBtn = document.getElementById('pickElementBtn');
-    pickerActive = !pickerActive;
+  function updatePowerButtonState() {
+    const blurCount = document.querySelectorAll('.blur-item, .unblurred-item').length;
+    const blurredCount = document.querySelectorAll('.blur-item').length;
+    const countElement = document.querySelector('.blur-count');
+    const powerBtn = document.querySelector('.power-btn');
 
-    if (pickerActive) {
-      pickBtn.classList.add('active');
-      document.body.style.cursor = 'crosshair';
-      document.addEventListener('mouseover', highlightElement);
-      document.addEventListener('mouseout', removeHighlight);
-      document.addEventListener('click', selectElement, true);
-    } else {
-      pickBtn.classList.remove('active');
-      document.body.style.cursor = '';
+    if (countElement) {
+      countElement.textContent = blurCount;
+    }
+
+    if (powerBtn) {
+      if (blurredCount === 0 && blurCount > 0) {
+        powerBtn.classList.add('all-hidden');
+      } else {
+        powerBtn.classList.remove('all-hidden');
+      }
+    }
+  }
+
+  function toggleElementPicker() {
+    const btn = document.querySelector('#elementPickerBtn');
+    if (btn.classList.contains('active')) {
+      btn.classList.remove('active');
       document.removeEventListener('mouseover', highlightElement);
       document.removeEventListener('mouseout', removeHighlight);
-      document.removeEventListener('click', selectElement, true);
+      document.removeEventListener('click', selectElement);
+      document.querySelectorAll('.blur-highlight').forEach(el => {
+        el.classList.remove('blur-highlight');
+      });
+    } else {
+      btn.classList.add('active');
+      document.addEventListener('mouseover', highlightElement);
+      document.addEventListener('mouseout', removeHighlight);
+      document.addEventListener('click', selectElement);
     }
   }
 
   function highlightElement(e) {
-    if (e.target.closest('.blur-toolbar')) return;
-    if (e.target.classList.contains('blur-item')) return;
-    if (e.target.classList.contains('custom-blur-element')) return;
-    if (e.target.classList.contains('unblurred-item')) return;
-    e.target.classList.add('element-highlight');
+    if (!e.target.closest('.blur-toolbar')) {
+      e.target.classList.add('blur-highlight');
+    }
   }
 
   function removeHighlight(e) {
-    e.target.classList.remove('element-highlight');
+    e.target.classList.remove('blur-highlight');
   }
 
   function selectElement(e) {
-    if (e.target.closest('.blur-toolbar')) return;
-    if (e.target.classList.contains('blur-item')) return;
-    if (e.target.classList.contains('unblurred-item')) return;
-    e.preventDefault();
-    e.stopPropagation();
+    if (!e.target.closest('.blur-toolbar')) {
+      e.preventDefault();
+      e.stopPropagation();
 
-    const element = e.target;
-    element.classList.remove('element-highlight');
+      const element = e.target;
+      element.classList.remove('blur-highlight');
 
-    const elementId = generateElementId(element);
-    if (customBlurs.has(elementId)) {
-      customBlurs.delete(elementId);
-      element.classList.remove('custom-blur-element');
-      element.style.filter = '';
-      checkIfAllBlursRemoved();
-      saveConfigNow();
-    } else {
-      const removeBlurHandler = function(e) {
-        e.stopPropagation();
-        e.preventDefault();
-        const elemId = generateElementId(this);
+      const elemId = generateElementId(element);
+
+      if (customBlurs.has(elemId)) {
+        // Remove blur
+        element.classList.remove('custom-blur-element');
+        element.style.filter = '';
         customBlurs.delete(elemId);
-        this.classList.remove('custom-blur-element');
-        this.style.filter = '';
-        this.removeEventListener('click', removeBlurHandler);
-        checkIfAllBlursRemoved();
-        saveConfigNow();
-      };
+      } else {
+        // Add blur
+        element.classList.add('custom-blur-element');
+        element.style.filter = `blur(${blurIntensity}px)`;
 
-      element.addEventListener('click', removeBlurHandler);
-      customBlurs.set(elementId, { element, intensity: blurIntensity });
-      element.classList.add('custom-blur-element');
-      element.style.filter = `blur(${blurIntensity}px)`;
-      checkIfAllBlursRemoved();
+        const removeBlurHandler = function(e) {
+          e.stopPropagation();
+          e.preventDefault();
+          const elemId = generateElementId(this);
+          customBlurs.delete(elemId);
+          this.classList.remove('custom-blur-element');
+          this.style.filter = '';
+          this.removeEventListener('click', removeBlurHandler);
+          checkIfAllBlursRemoved();
+          saveConfigForCurrentSite();
+        };
+
+        element.addEventListener('click', removeBlurHandler);
+        customBlurs.set(elemId, { element, intensity: blurIntensity });
+      }
+
       saveConfigForCurrentSite();
+      toggleElementPicker();
     }
-
-    toggleElementPicker();
   }
 
   function generateElementId(element) {
-    if (element.id) return `id-${element.id}`;
-    const path = [];
-    while (element && element.nodeType === Node.ELEMENT_NODE) {
-      let selector = element.nodeName.toLowerCase();
-      if (element.className) {
-        selector += '.' + Array.from(element.classList).join('.');
-      }
-      path.unshift(selector);
-      element = element.parentNode;
-      if (path.length > 5) break;
-    }
-    return path.join('>');
-  }
-
-  function applyCustomBlurs() {
-    customBlurs.forEach((data, elementId) => {
-      const element = data.element;
-      if (element && element.isConnected) {
-        element.style.filter = `blur(${blurIntensity}px)`;
-        data.intensity = blurIntensity;
-      } else {
-        customBlurs.delete(elementId);
-      }
-    });
+    const tag = element.tagName;
+    const classes = Array.from(element.classList).join('.');
+    const text = element.textContent.substring(0, 20);
+    return `${tag}_${classes}_${text}`;
   }
 
   function toggleZoneDrawing() {
-    const drawZoneBtn = document.getElementById('drawZoneBtn');
-    zoneDrawingActive = !zoneDrawingActive;
-
-    if (zoneDrawingActive) {
-      if (pickerActive) {
-        toggleElementPicker();
-      }
-      drawZoneBtn.classList.add('active');
-      startZoneDrawing();
+    const btn = document.querySelector('#zoneDrawBtn');
+    if (btn.classList.contains('active')) {
+      btn.classList.remove('active');
+      const overlay = document.querySelector('.blur-zone-drawing');
+      if (overlay) overlay.remove();
     } else {
-      drawZoneBtn.classList.remove('active');
+      btn.classList.add('active');
+      startZoneDrawing();
     }
   }
 
   function startZoneDrawing() {
     const overlay = document.createElement('div');
-    overlay.className = 'zone-drawing-overlay';
+    overlay.className = 'blur-zone-drawing';
     document.body.appendChild(overlay);
 
-    let startX, startY, selectionBox;
     let isDrawing = false;
+    let startX, startY;
+    let preview;
 
     const handleMouseDown = (e) => {
-      if (e.target.closest('.blur-toolbar')) return;
       isDrawing = true;
-      startX = e.pageX;
-      startY = e.pageY;
+      startX = e.clientX;
+      startY = e.clientY;
 
-      selectionBox = document.createElement('div');
-      selectionBox.className = 'zone-selection-box';
-      selectionBox.style.left = e.clientX + 'px';
-      selectionBox.style.top = e.clientY + 'px';
-      selectionBox.style.width = '0px';
-      selectionBox.style.height = '0px';
-      document.body.appendChild(selectionBox);
+      preview = document.createElement('div');
+      preview.className = 'blur-zone-preview';
+      preview.style.left = startX + 'px';
+      preview.style.top = startY + 'px';
+      document.body.appendChild(preview);
     };
 
     const handleMouseMove = (e) => {
-      if (!isDrawing) return;
+      if (!isDrawing || !preview) return;
 
       const currentX = e.clientX;
       const currentY = e.clientY;
-      const startClientX = startX - window.scrollX;
-      const startClientY = startY - window.scrollY;
 
-      const width = Math.abs(currentX - startClientX);
-      const height = Math.abs(currentY - startClientY);
-      const left = Math.min(currentX, startClientX);
-      const top = Math.min(currentY, startClientY);
+      const left = Math.min(startX, currentX);
+      const top = Math.min(startY, currentY);
+      const width = Math.abs(currentX - startX);
+      const height = Math.abs(currentY - startY);
 
-      selectionBox.style.left = left + 'px';
-      selectionBox.style.top = top + 'px';
-      selectionBox.style.width = width + 'px';
-      selectionBox.style.height = height + 'px';
+      preview.style.left = left + 'px';
+      preview.style.top = top + 'px';
+      preview.style.width = width + 'px';
+      preview.style.height = height + 'px';
     };
 
     const handleMouseUp = (e) => {
-      if (!isDrawing) return;
+      if (!isDrawing || !preview) return;
+
       isDrawing = false;
 
-      const endX = e.pageX;
-      const endY = e.pageY;
+      const currentX = e.clientX;
+      const currentY = e.clientY;
 
-      const width = Math.abs(endX - startX);
-      const height = Math.abs(endY - startY);
+      const left = Math.min(startX, currentX);
+      const top = Math.min(startY, currentY);
+      const width = Math.abs(currentX - startX);
+      const height = Math.abs(currentY - startY);
 
-      if (width > 20 && height > 20) {
+      if (width > 10 && height > 10) {
         const zoneData = {
-          left: Math.min(startX, endX),
-          top: Math.min(startY, endY),
-          width: width,
-          height: height,
+          left: left + window.scrollX,
+          top: top + window.scrollY,
+          width,
+          height,
           intensity: blurIntensity,
           pinned: true
         };
+
         blurZones.push(zoneData);
         createBlurZone(zoneData);
-        checkIfAllBlursRemoved();
         saveConfigForCurrentSite();
       }
 
-      selectionBox.remove();
+      preview.remove();
       overlay.remove();
-      toggleZoneDrawing();
+      document.querySelector('#zoneDrawBtn').classList.remove('active');
     };
 
     overlay.addEventListener('mousedown', handleMouseDown);
@@ -987,19 +817,26 @@
 
     const zoneToolbar = document.createElement('div');
     zoneToolbar.className = 'zone-toolbar';
+
     let hideTimeout = null;
 
-    const showToolbar = () => {
-      clearTimeout(hideTimeout);
-      zoneToolbar.classList.add('visible');
-    };
+    // Show toolbar on hover
+    zone.addEventListener('mouseenter', () => {
+      if (hideTimeout) {
+        clearTimeout(hideTimeout);
+        hideTimeout = null;
+      }
+      zoneToolbar.style.opacity = '1';
+      zoneToolbar.style.pointerEvents = 'auto';
+    });
 
-    const hideToolbar = () => {
-      clearTimeout(hideTimeout);
+    // Hide toolbar after 1 second delay when mouse leaves
+    zone.addEventListener('mouseleave', () => {
       hideTimeout = setTimeout(() => {
-        zoneToolbar.classList.remove('visible');
+        zoneToolbar.style.opacity = '0';
+        zoneToolbar.style.pointerEvents = 'none';
       }, 1000);
-    };
+    });
 
     const pinBtn = document.createElement('button');
     pinBtn.className = 'zone-toolbar-btn';
@@ -1020,24 +857,21 @@
       saveConfigForCurrentSite();
     });
 
-    zone.addEventListener('mouseenter', showToolbar);
-    zone.addEventListener('mouseleave', hideToolbar);
-    zoneToolbar.addEventListener('mouseenter', showToolbar);
-    zoneToolbar.addEventListener('mouseleave', hideToolbar);
-
-    zone.addEventListener('click', function(e) {
-      if (e.target === zone) {
-        const index = blurZones.indexOf(zoneData);
-        if (index > -1) {
-          blurZones.splice(index, 1);
-        }
-        zone.remove();
-        checkIfAllBlursRemoved();
-        saveConfigNow();
+    const removeBtn = document.createElement('button');
+    removeBtn.className = 'zone-toolbar-btn danger';
+    removeBtn.textContent = 'Remove';
+    removeBtn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      const index = blurZones.findIndex(z => z === zoneData);
+      if (index > -1) {
+        blurZones.splice(index, 1);
       }
+      zone.remove();
+      saveConfigForCurrentSite();
     });
 
     zoneToolbar.appendChild(pinBtn);
+    zoneToolbar.appendChild(removeBtn);
     zone.appendChild(zoneToolbar);
 
     zoneData.element = zone;
@@ -1045,39 +879,17 @@
   }
 
   function updateBlurZonesIntensity() {
-    blurZones.forEach(zone => {
-      zone.intensity = blurIntensity;
-      if (zone.element && zone.element.isConnected) {
-        zone.element.style.setProperty('--zone-blur-intensity', `${blurIntensity}px`);
+    blurZones.forEach(zoneData => {
+      zoneData.intensity = blurIntensity;
+      if (zoneData.element && zoneData.element.isConnected) {
+        zoneData.element.style.setProperty('--zone-blur-intensity', `${blurIntensity}px`);
       }
     });
   }
 
-  function updatePowerButtonState() {
-    const powerBtn = document.getElementById('powerBtn');
-    if (powerBtn) {
-      if (blursHidden) {
-        powerBtn.classList.add('power-off');
-      } else {
-        powerBtn.classList.remove('power-off');
-      }
-    }
-  }
-
   function checkIfAllBlursRemoved() {
-    const hasBlurItems = document.querySelector('.blur-item') !== null;
-    const hasCustomBlurs = Array.from(customBlurs.values()).some(data =>
-      data.element && data.element.isConnected && data.element.style.filter !== 'none'
-    );
-    const hasVisibleZones = blurZones.some(zone =>
-      zone.element && zone.element.isConnected && zone.element.style.display !== 'none'
-    );
-
-    if (!hasBlurItems && !hasCustomBlurs && !hasVisibleZones && !blursHidden) {
-      blursHidden = true;
-      updatePowerButtonState();
-    } else if ((hasBlurItems || hasCustomBlurs || hasVisibleZones) && blursHidden) {
-      blursHidden = false;
+    const hasBlurs = document.querySelector('.blur-item') !== null;
+    if (!hasBlurs) {
       updatePowerButtonState();
     }
   }
@@ -1089,13 +901,46 @@
     return window.location.hostname || window.location.href;
   }
 
+  function getExceptionKey(text, type) {
+    return `${type}:${text}`;
+  }
+
+  function addManualException(text, type, action) {
+    const key = getExceptionKey(text, type);
+    manualExceptions.set(key, action);
+  }
+
+  function hasManualException(text, type) {
+    const key = getExceptionKey(text, type);
+    return manualExceptions.has(key);
+  }
+
+  function getManualExceptionAction(text, type) {
+    const key = getExceptionKey(text, type);
+    return manualExceptions.get(key) || null;
+  }
+
+  function serializeManualExceptions() {
+    const exceptions = [];
+    manualExceptions.forEach((action, key) => {
+      const [type, text] = key.split(':');
+      exceptions.push({ text: text.substring(type.length + 1), type, action });
+    });
+    return exceptions;
+  }
+
   function serializeCustomBlurs() {
     const blurs = [];
     customBlurs.forEach((data, selector) => {
-      blurs.push({
-        selector: selector,
-        intensity: data.intensity
-      });
+      try {
+        const element = data.element;
+        if (element && element.isConnected) {
+          const selector = element.tagName.toLowerCase() +
+                          (element.id ? `#${element.id}` : '') +
+                          (element.className ? `.${element.className.split(' ').join('.')}` : '');
+          blurs.push({ selector, intensity: data.intensity });
+        }
+      } catch (e) {}
     });
     return blurs;
   }
@@ -1107,89 +952,83 @@
       width: zone.width,
       height: zone.height,
       intensity: zone.intensity,
-      pinned: zone.pinned
+      pinned: zone.pinned !== false  // Default to true (pinned)
     }));
   }
 
-  function getExceptionKey(text, type) {
-    return `${type}:${text}`;
-  }
-
-  function addManualException(text, type, action) {
-    const key = getExceptionKey(text, type);
-    manualExceptions.set(key, {
-      text: text,
-      type: type,
-      action: action,
-      timestamp: Date.now()
-    });
-    saveConfigForCurrentSite();
-  }
-
-  function hasManualException(text, type) {
-    const key = getExceptionKey(text, type);
-    return manualExceptions.has(key);
-  }
-
-  function getManualExceptionAction(text, type) {
-    const key = getExceptionKey(text, type);
-    const exception = manualExceptions.get(key);
-    return exception ? exception.action : null;
-  }
-
-  function serializeManualExceptions() {
-    const exceptions = [];
-    manualExceptions.forEach(exception => {
-      exceptions.push({
-        text: exception.text,
-        type: exception.type,
-        action: exception.action,
-        timestamp: exception.timestamp
-      });
-    });
-    return exceptions;
-  }
-
-  let saveTimeout = null;
   function saveConfigNow() {
-    const domain = getDomain();
-    const config = {
-      customBlurs: serializeCustomBlurs(),
-      blurZones: serializeBlurZones(),
-      manualExceptions: serializeManualExceptions(),
-      lastUpdated: Date.now()
-    };
+    // Check if extension context is still valid
+    if (!chrome.runtime || !chrome.runtime.id) {
+      console.warn('Extension context invalidated, cannot save config');
+      return;
+    }
 
-    chrome.storage.local.get(['siteConfigs'], (result) => {
-      const siteConfigs = result.siteConfigs || {};
-      siteConfigs[domain] = config;
-      chrome.storage.local.set({ siteConfigs }, () => {
+    try {
+      const domain = getDomain();
+      const config = {
+        manualExceptions: serializeManualExceptions(),
+        customBlurs: serializeCustomBlurs(),
+        blurZones: serializeBlurZones(),
+        lastUpdated: Date.now()
+      };
+
+      chrome.storage.local.get(['siteConfigs'], (result) => {
         if (chrome.runtime.lastError) {
-          console.error('Failed to save config:', chrome.runtime.lastError);
+          console.warn('Error getting storage:', chrome.runtime.lastError);
+          return;
         }
-      });
-    });
-  }
 
-  function saveConfigForCurrentSite() {
-    clearTimeout(saveTimeout);
-    saveTimeout = setTimeout(() => {
-      saveConfigNow();
-    }, 500);
+        const siteConfigs = result.siteConfigs || {};
+        siteConfigs[domain] = config;
+
+        chrome.storage.local.set({ siteConfigs }, () => {
+          if (chrome.runtime.lastError) {
+            console.warn('Error saving config:', chrome.runtime.lastError);
+          } else {
+            console.log('Config saved for', domain);
+          }
+        });
+      });
+    } catch (error) {
+      console.warn('Error in saveConfigNow:', error);
+    }
   }
 
   function loadConfigForCurrentSite(callback) {
-    const domain = getDomain();
+    // Check if extension context is still valid
+    if (!chrome.runtime || !chrome.runtime.id) {
+      console.warn('Extension context invalidated, cannot load config');
+      if (callback) callback();
+      return;
+    }
 
-    chrome.storage.local.get(['siteConfigs'], (result) => {
-      const siteConfigs = result.siteConfigs || {};
-      const config = siteConfigs[domain];
+    try {
+      const domain = getDomain();
+
+      chrome.storage.local.get(['siteConfigs'], (result) => {
+        if (chrome.runtime.lastError) {
+          console.warn('Error loading config:', chrome.runtime.lastError);
+          if (callback) callback();
+          return;
+        }
+
+        const siteConfigs = result.siteConfigs || {};
+        const config = siteConfigs[domain];
 
       if (!config) {
         if (callback) callback();
         return;
       }
 
+      // Load manual exceptions
+      if (config.manualExceptions && config.manualExceptions.length > 0) {
+        config.manualExceptions.forEach(exception => {
+          const key = getExceptionKey(exception.text, exception.type);
+          manualExceptions.set(key, exception.action);
+        });
+      }
+
+      // Load custom blurs
       if (config.customBlurs && config.customBlurs.length > 0) {
         config.customBlurs.forEach(blurData => {
           try {
@@ -1204,7 +1043,7 @@
                 this.style.filter = '';
                 this.removeEventListener('click', removeBlurHandler);
                 checkIfAllBlursRemoved();
-                saveConfigNow();
+                saveConfigForCurrentSite();
               };
 
               element.addEventListener('click', removeBlurHandler);
@@ -1218,6 +1057,7 @@
         });
       }
 
+      // Load blur zones
       if (config.blurZones && config.blurZones.length > 0) {
         config.blurZones.forEach(zoneData => {
           try {
@@ -1229,14 +1069,6 @@
         });
       }
 
-      if (config.manualExceptions && config.manualExceptions.length > 0) {
-        config.manualExceptions.forEach(exception => {
-          const key = getExceptionKey(exception.text, exception.type);
-          manualExceptions.set(key, exception);
-        });
-      }
-
-      checkIfAllBlursRemoved();
       if (callback) callback();
     });
   }
@@ -1245,59 +1077,91 @@
     injectStyles();
     createToolbar();
 
-    const domain = getDomain();
-
-    const profileId = await new Promise((resolve) => {
-      chrome.storage.sync.get(['siteProfiles', 'defaultProfile'], (data) => {
-        const siteProfiles = data.siteProfiles || {};
-        const defaultProfile = data.defaultProfile || 'default';
-        const resolved = siteProfiles[domain] || defaultProfile;
-        resolve(resolved);
-      });
-    });
-
-    const profile = await new Promise((resolve) => {
-      chrome.runtime.sendMessage({ action: 'getProfile', profileId }, (response) => {
-        if (chrome.runtime.lastError) {
-          console.error('Error getting profile:', chrome.runtime.lastError.message || chrome.runtime.lastError);
-          resolve(null);
-        } else {
-          resolve(response);
-        }
-      });
-    });
-
-    if (profile) {
-      settings = {
-        ...profile.switches,
-        customPatterns: profile.customPatterns || []
-      };
-    } else {
+    // Check if extension context is still valid
+    if (!chrome.runtime || !chrome.runtime.id) {
+      console.warn('Extension context invalidated during init');
+      // Still apply basic functionality without storage
       settings = getDefaultSettings();
-    }
-
-    loadConfigForCurrentSite(() => {
       blurSensitiveInfo(document.body);
       setupObserver();
+      return;
+    }
+
+    // Load settings from storage
+    try {
+      chrome.storage.sync.get(['patternSettings'], (data) => {
+        if (chrome.runtime.lastError) {
+          console.warn('Error loading settings:', chrome.runtime.lastError);
+          settings = getDefaultSettings();
+        } else if (data.patternSettings) {
+          settings = data.patternSettings;
+        } else {
+          settings = getDefaultSettings();
+        }
+
+        console.log('[BLUR] Loaded settings:', settings);
+
+        loadConfigForCurrentSite(() => {
+          blurSensitiveInfo(document.body);
+          setupObserver();
+        });
+      });
+    } catch (error) {
+      console.warn('Error in init:', error);
+      // Fallback to defaults
+      settings = getDefaultSettings();
+      blurSensitiveInfo(document.body);
+      setupObserver();
+    }
+  }
+
+  // Message listener for settings updates
+  if (chrome.runtime && chrome.runtime.onMessage) {
+    chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+      // Check if extension context is still valid
+      if (!chrome.runtime || !chrome.runtime.id) {
+        console.warn('Extension context invalidated in message listener');
+        return false;
+      }
+
+      try {
+        if (request.action === 'updateSettings') {
+          console.log('[BLUR] Updating settings:', request.settings);
+          settings = request.settings;
+          reapplyBlurs();
+        } else if (request.action === 'toggleAllBlurs') {
+          toggleAllBlurs();
+          updatePowerButtonState();
+        } else if (request.action === 'getBlurCount') {
+          const blurCount = document.querySelectorAll('.blur-item, .unblurred-item').length;
+          sendResponse({ count: blurCount });
+          return true;
+        } else if (request.action === 'reapplyBlurs') {
+          reapplyBlurs();
+        } else if (request.action === 'toggleToolbar') {
+          const isVisible = toggleToolbar();
+          sendResponse({ toolbarVisible: isVisible });
+          return true;
+        } else if (request.action === 'showToolbar') {
+          showToolbar();
+          sendResponse({ success: true });
+          return true;
+        } else if (request.action === 'hideToolbar') {
+          hideToolbar();
+          sendResponse({ success: true });
+          return true;
+        } else if (request.action === 'getToolbarState') {
+          sendResponse({ toolbarVisible: toolbarVisible });
+          return true;
+        }
+      } catch (error) {
+        console.warn('Error handling message:', error);
+        return false;
+      }
     });
   }
 
-  chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-    if (request.action === 'updateSettings') {
-      settings = request.settings;
-      reapplyBlurs();
-    } else if (request.action === 'toggleAllBlurs') {
-      toggleAllBlurs();
-      updatePowerButtonState();
-    } else if (request.action === 'getBlurCount') {
-      const blurCount = document.querySelectorAll('.blur-item, .unblurred-item').length;
-      sendResponse({ count: blurCount });
-      return true;
-    } else if (request.action === 'reapplyBlurs') {
-      reapplyBlurs();
-    }
-  });
-
+  // Initialize
   if (document.body) {
     init();
   } else {

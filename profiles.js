@@ -7,7 +7,7 @@ const BLUR_PROFILES = {
       phone: {
         id: "phone",
         name: "Phone Numbers",
-        pattern: /(\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}|\d{3}[-.\s]\d{3}[-.\s]\d{4}|\(\d{3}\)\s?\d{3}[-.\s]\d{4}/g,
+        pattern: /(?<![A-Z0-9])(\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}(?![0-9])|(?<![A-Z0-9])\d{3}[-.\s]\d{3}[-.\s]\d{4}(?![0-9])|(?<![A-Z0-9])\(\d{3}\)\s?\d{3}[-.\s]\d{4}(?![0-9])/g,
         defaultEnabled: true,
         examples: ["555-123-4567", "(555) 987-6543", "+1-555-222-1111"]
       },
@@ -35,7 +35,7 @@ const BLUR_PROFILES = {
       dateOfBirth: {
         id: "dateOfBirth",
         name: "Dates of Birth",
-        pattern: /\b(?:0?[1-9]|1[0-2])\/(?:0?[1-9]|[12]\d|3[01])\/(?:19|20)\d{2}\b|\b(?:19|20)\d{2}-(?:0?[1-9]|1[0-2])-(?:0?[1-9]|[12]\d|3[01])\b/g,
+        pattern: /\b(?:0?[1-9]|1[0-2])\/(?:0?[1-9]|[12]\d|3[01])\/(?:19\d{2}|20(?:0[0-9]|1[0-9]|2[0-5]))\b|\b(?:19\d{2}|20(?:0[0-9]|1[0-9]|2[0-5]))-(?:0?[1-9]|1[0-2])-(?:0?[1-9]|[12]\d|3[01])\b/g,
         defaultEnabled: false,
         examples: ["01/15/1990", "1990-01-15"]
       }
@@ -56,7 +56,7 @@ const BLUR_PROFILES = {
       dollar: {
         id: "dollar",
         name: "Dollar Amounts",
-        pattern: /\$\d{1,3}(?:,\d{3})*(?:\.\d{2})?|\$\d+(?:\.\d{2})?/g,
+        pattern: /\$(?:\d{1,3}(?:,\d{3})*(?:\.\d{2})?|\d+(?:\.\d{2})?)(?!\d|,|\.)/g,
         defaultEnabled: true,
         examples: ["$1,234.56", "$999.99"]
       },
@@ -77,7 +77,7 @@ const BLUR_PROFILES = {
       iban: {
         id: "iban",
         name: "IBAN Numbers",
-        pattern: /\b[A-Z]{2}\d{2}[A-Z0-9]{1,30}\b/g,
+        pattern: /\b(?:AD|AE|AL|AT|AZ|BA|BE|BG|BH|BR|BY|CH|CR|CY|CZ|DE|DK|DO|EE|EG|ES|FI|FO|FR|GB|GE|GI|GL|GR|GT|HR|HU|IE|IL|IS|IT|JO|KW|KZ|LB|LC|LI|LT|LU|LV|MC|MD|ME|MK|MR|MT|MU|NL|NO|PK|PL|PS|PT|QA|RO|RS|SA|SE|SI|SK|SM|TN|TR|UA|VG|XK)\d{2}[A-Z0-9]{1,30}\b/g,
         defaultEnabled: false,
         examples: ["GB82WEST12345698765432"]
       },
@@ -98,7 +98,7 @@ const BLUR_PROFILES = {
       email: {
         id: "email",
         name: "Email Addresses",
-        pattern: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g,
+        pattern: /\b[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}|(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?))\b/g,
         defaultEnabled: true,
         examples: ["john.doe@example.com", "support@company.org"]
       },
@@ -112,14 +112,14 @@ const BLUR_PROFILES = {
       ipAddress: {
         id: "ipAddress",
         name: "IP Addresses",
-        pattern: /\b(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\b/g,
+        pattern: /(?<=^|[^0-9.])(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(?![0-9.])/g,
         defaultEnabled: false,
         examples: ["192.168.1.1", "10.0.0.1"]
       },
       macAddress: {
         id: "macAddress",
         name: "MAC Addresses",
-        pattern: /\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b/g,
+        pattern: /(?<=^|[^0-9A-Fa-f:\-])(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f:\-])/g,
         defaultEnabled: false,
         examples: ["00:1A:2B:3C:4D:5E"]
       }
@@ -133,7 +133,7 @@ const BLUR_PROFILES = {
       apiKey: {
         id: "apiKey",
         name: "API Keys",
-        pattern: /\b(?:api[_-]?key|apikey)[:\s=]["']?([a-zA-Z0-9_\-]{20,})/gi,
+        pattern: /\b(?:api[_-]?key|apikey)[\s:=]\s*["']?[a-zA-Z0-9_\-]{20,}/gi,
         defaultEnabled: false,
         examples: ["api_key: sk_live_abc123def456"]
       },
@@ -161,7 +161,7 @@ const BLUR_PROFILES = {
       medicalRecord: {
         id: "medicalRecord",
         name: "Medical Record Numbers",
-        pattern: /\b(?:MRN|MR|Medical Record)[:\s#]?\d{6,10}\b/gi,
+        pattern: /\b(?:MRN|MR|Medical Record)[\s:#]*\d{6,10}\b/gi,
         defaultEnabled: false,
         examples: ["MRN: 1234567"]
       },
@@ -189,7 +189,7 @@ const BLUR_PROFILES = {
       licensePlate: {
         id: "licensePlate",
         name: "License Plates",
-        pattern: /\b[A-Z0-9]{2,3}[-\s]?[A-Z0-9]{3,4}\b/g,
+        pattern: /\b[A-Z]{2,3}[-\s]?[0-9]{3,4}\b|\b[0-9]{2,3}[-\s]?[A-Z]{2,3}\b|\b[A-Z0-9]{6,7}\b/g,
         defaultEnabled: false,
         examples: ["ABC-1234", "XYZ 789"]
       }
