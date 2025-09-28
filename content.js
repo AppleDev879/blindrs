@@ -1,21 +1,203 @@
 (function() {
   'use strict';
 
-  const patterns = {
-    phone: /(\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}|\d{3}[-.\s]\d{3}[-.\s]\d{4}|\(\d{3}\)\s?\d{3}[-.\s]\d{4}/g,
-    ssn: /\b\d{3}-\d{2}-\d{4}\b/g,
-    email: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g,
-    dollar: /\$\d{1,3}(?:,\d{3})*(?:\.\d{2})?|\$\d+(?:\.\d{2})?/g,
-    creditCard: /\b\d{4}[-\s]?\d{4}[-\s]?\d{4}[-\s]?\d{4}\b|\b\d{4}[-\s]?\d{6}[-\s]?\d{5}\b/g
+  const BLUR_PROFILES = {
+    personalIdentifiers: {
+      label: "Personal Identifiers",
+      icon: "🔍",
+      order: 1,
+      profiles: {
+        phone: {
+          id: "phone",
+          name: "Phone Numbers",
+          pattern: /(\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}|\d{3}[-.\s]\d{3}[-.\s]\d{4}|\(\d{3}\)\s?\d{3}[-.\s]\d{4}/g,
+          defaultEnabled: true
+        },
+        ssn: {
+          id: "ssn",
+          name: "Social Security Numbers",
+          pattern: /\b\d{3}-\d{2}-\d{4}\b/g,
+          defaultEnabled: true
+        },
+        passport: {
+          id: "passport",
+          name: "Passport Numbers",
+          pattern: /\b[A-Z]{1,2}\d{6,9}\b/g,
+          defaultEnabled: false
+        },
+        driversLicense: {
+          id: "driversLicense",
+          name: "Driver's License Numbers",
+          pattern: /\b[A-Z]{1,2}\d{5,8}\b|\b\d{7,9}\b/g,
+          defaultEnabled: false
+        },
+        dateOfBirth: {
+          id: "dateOfBirth",
+          name: "Dates of Birth",
+          pattern: /\b(?:0?[1-9]|1[0-2])\/(?:0?[1-9]|[12]\d|3[01])\/(?:19|20)\d{2}\b|\b(?:19|20)\d{2}-(?:0?[1-9]|1[0-2])-(?:0?[1-9]|[12]\d|3[01])\b/g,
+          defaultEnabled: false
+        }
+      }
+    },
+    financial: {
+      label: "Financial",
+      icon: "💰",
+      order: 2,
+      profiles: {
+        creditCard: {
+          id: "creditCard",
+          name: "Credit Card Numbers",
+          pattern: /\b\d{4}[-\s]?\d{4}[-\s]?\d{4}[-\s]?\d{4}\b|\b\d{4}[-\s]?\d{6}[-\s]?\d{5}\b/g,
+          defaultEnabled: true
+        },
+        dollar: {
+          id: "dollar",
+          name: "Dollar Amounts",
+          pattern: /\$\d{1,3}(?:,\d{3})*(?:\.\d{2})?|\$\d+(?:\.\d{2})?/g,
+          defaultEnabled: true
+        },
+        bankAccount: {
+          id: "bankAccount",
+          name: "Bank Account Numbers",
+          pattern: /\b\d{8,17}\b/g,
+          defaultEnabled: false
+        },
+        routingNumber: {
+          id: "routingNumber",
+          name: "Routing Numbers",
+          pattern: /\b\d{9}\b/g,
+          defaultEnabled: false
+        },
+        iban: {
+          id: "iban",
+          name: "IBAN Numbers",
+          pattern: /\b[A-Z]{2}\d{2}[A-Z0-9]{1,30}\b/g,
+          defaultEnabled: false
+        },
+        bitcoin: {
+          id: "bitcoin",
+          name: "Bitcoin Addresses",
+          pattern: /\b[13][a-km-zA-HJ-NP-Z1-9]{25,34}\b|bc1[a-z0-9]{39,87}\b/g,
+          defaultEnabled: false
+        }
+      }
+    },
+    communication: {
+      label: "Communication",
+      icon: "📧",
+      order: 3,
+      profiles: {
+        email: {
+          id: "email",
+          name: "Email Addresses",
+          pattern: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g,
+          defaultEnabled: true
+        },
+        url: {
+          id: "url",
+          name: "URLs",
+          pattern: /https?:\/\/(?:www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b(?:[-a-zA-Z0-9()@:%_\+.~#?&\/=]*)/g,
+          defaultEnabled: false
+        },
+        ipAddress: {
+          id: "ipAddress",
+          name: "IP Addresses",
+          pattern: /\b(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\b/g,
+          defaultEnabled: false
+        },
+        macAddress: {
+          id: "macAddress",
+          name: "MAC Addresses",
+          pattern: /\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b/g,
+          defaultEnabled: false
+        }
+      }
+    },
+    security: {
+      label: "Security & Authentication",
+      icon: "🔐",
+      order: 4,
+      profiles: {
+        apiKey: {
+          id: "apiKey",
+          name: "API Keys",
+          pattern: /\b(?:api[_-]?key|apikey)[:\s=]["']?([a-zA-Z0-9_\-]{20,})/gi,
+          defaultEnabled: false
+        },
+        jwtToken: {
+          id: "jwtToken",
+          name: "JWT Tokens",
+          pattern: /\beyJ[a-zA-Z0-9_-]*\.eyJ[a-zA-Z0-9_-]*\.[a-zA-Z0-9_-]*\b/g,
+          defaultEnabled: false
+        },
+        uuid: {
+          id: "uuid",
+          name: "UUIDs",
+          pattern: /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi,
+          defaultEnabled: false
+        }
+      }
+    },
+    healthcare: {
+      label: "Healthcare",
+      icon: "🏥",
+      order: 5,
+      profiles: {
+        medicalRecord: {
+          id: "medicalRecord",
+          name: "Medical Record Numbers",
+          pattern: /\b(?:MRN|MR|Medical Record)[:\s#]?\d{6,10}\b/gi,
+          defaultEnabled: false
+        },
+        insuranceId: {
+          id: "insuranceId",
+          name: "Insurance ID Numbers",
+          pattern: /\b[A-Z]{3}\d{9,12}\b/g,
+          defaultEnabled: false
+        }
+      }
+    },
+    vehicle: {
+      label: "Vehicle & Transportation",
+      icon: "🚗",
+      order: 6,
+      profiles: {
+        vin: {
+          id: "vin",
+          name: "VIN Numbers",
+          pattern: /\b[A-HJ-NPR-Z0-9]{17}\b/g,
+          defaultEnabled: false
+        },
+        licensePlate: {
+          id: "licensePlate",
+          name: "License Plates",
+          pattern: /\b[A-Z0-9]{2,3}[-\s]?[A-Z0-9]{3,4}\b/g,
+          defaultEnabled: false
+        }
+      }
+    }
   };
 
-  let settings = {
-    phone: true,
-    ssn: true,
-    email: true,
-    dollar: true,
-    creditCard: true
-  };
+  function getDefaultSettings() {
+    const settings = {};
+    Object.values(BLUR_PROFILES).forEach(category => {
+      Object.entries(category.profiles).forEach(([id, profile]) => {
+        settings[id] = profile.defaultEnabled;
+      });
+    });
+    return settings;
+  }
+
+  function getProfileById(profileId) {
+    for (const category of Object.values(BLUR_PROFILES)) {
+      if (category.profiles[profileId]) {
+        return category.profiles[profileId];
+      }
+    }
+    return null;
+  }
+
+  let settings = getDefaultSettings();
 
   let processedNodes = new WeakSet();
   let blursHidden = false;
@@ -212,18 +394,20 @@
   function getAllMatches(text) {
     const allMatches = [];
 
-    Object.keys(patterns).forEach(type => {
-      if (!settings[type]) return;
+    Object.values(BLUR_PROFILES).forEach(category => {
+      Object.entries(category.profiles).forEach(([profileId, profile]) => {
+        if (!settings[profileId]) return;
 
-      const regex = new RegExp(patterns[type].source, patterns[type].flags);
-      let match;
-      while ((match = regex.exec(text)) !== null) {
-        allMatches.push({
-          type,
-          text: match[0],
-          index: match.index
-        });
-      }
+        const regex = new RegExp(profile.pattern.source, profile.pattern.flags);
+        let match;
+        while ((match = regex.exec(text)) !== null) {
+          allMatches.push({
+            type: profileId,
+            text: match[0],
+            index: match.index
+          });
+        }
+      });
     });
 
     allMatches.sort((a, b) => a.index - b.index);
@@ -359,8 +543,22 @@
 
   function reapplyBlurs() {
     removeAllBlurs();
+
+    document.querySelectorAll('.custom-blur-element').forEach(el => {
+      el.classList.remove('custom-blur-element');
+      el.style.filter = '';
+    });
+    customBlurs.clear();
+
+    document.querySelectorAll('.blur-zone').forEach(zone => zone.remove());
+    blurZones = [];
+
+    manualExceptions.clear();
     processedNodes = new WeakSet();
-    blurSensitiveInfo(document.body);
+
+    loadConfigForCurrentSite(() => {
+      blurSensitiveInfo(document.body);
+    });
   }
 
   function toggleAllBlurs() {
