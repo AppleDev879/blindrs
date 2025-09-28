@@ -249,6 +249,19 @@ function initReset() {
 // Keyboard shortcuts
 function initKeyboardShortcuts() {
   const customizeBtn = document.getElementById('customizeShortcut');
+  const shortcutDisplay = document.getElementById('shortcutDisplay');
+
+  // Get and display the actual current shortcut
+  if (chrome.commands && chrome.commands.getAll) {
+    chrome.commands.getAll((commands) => {
+      const toggleCommand = commands.find(cmd => cmd.name === 'toggle-blurs');
+      if (toggleCommand && shortcutDisplay) {
+        const shortcut = toggleCommand.shortcut || 'Not set';
+        shortcutDisplay.textContent = shortcut;
+      }
+    });
+  }
+
   if (customizeBtn) {
     customizeBtn.addEventListener('click', () => {
       chrome.tabs.create({ url: 'chrome://extensions/shortcuts' });

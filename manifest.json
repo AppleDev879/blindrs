@@ -3,7 +3,7 @@
   "name": "Phone Number Blur",
   "version": "2.0",
   "description": "Automatically blurs sensitive information with category-based privacy protection",
-  "permissions": ["storage"],
+  "permissions": ["storage", "commands"],
   "action": {
     "default_popup": "popup.html",
     "default_title": "Blur Extension"
