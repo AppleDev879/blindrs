@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+
+# Test artifacts
+*.log
+test-output.log
+test-run.log
+final-test-results.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
