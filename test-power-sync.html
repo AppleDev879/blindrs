@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Power State Sync Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            background: #f9f9f9;
+            border-radius: 5px;
+        }
+        .instructions {
+            background: #e3f2fd;
+            border: 1px solid #2196F3;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .step {
+            margin: 10px 0;
+            padding: 10px;
+            background: #fff;
+            border-left: 4px solid #4CAF50;
+        }
+        .test-data {
+            font-family: monospace;
+            font-size: 14px;
+            background: white;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            margin: 10px 0;
+        }
+        .status-check {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .status-indicator {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-weight: bold;
+            font-family: monospace;
+        }
+        .status-ok {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .status-mismatch {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .status-unknown {
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+        }
+        h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        .reload-btn {
+            background: #2196F3;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        .reload-btn:hover {
+            background: #1976D2;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔧 Power State Sync Test</h1>
+
+    <div class="instructions">
+        <h3>📋 Test Instructions</h3>
+        <p><strong>This test verifies that the toolbar/popup power button state matches the actual blur state on first launch.</strong></p>
+
+        <div class="step">
+            <strong>Step 1:</strong> Set the extension power to OFF using the popup, then reload this page.
+        </div>
+
+        <div class="step">
+            <strong>Step 2:</strong> On reload, verify that: blur items are hidden, power button shows "OFF", status shows synchronized.
+        </div>
+
+        <div class="step">
+            <strong>Step 3:</strong> Set the extension power to ON using the popup, then reload this page.
+        </div>
+
+        <div class="step">
+            <strong>Step 4:</strong> On reload, verify that: blur items are visible, power button shows "ON", status shows synchronized.
+        </div>
+
+        <div class="step">
+            <strong>Step 5:</strong> Test should show "✅ SYNCHRONIZED" immediately on page load (no double-click needed).
+        </div>
+    </div>
+
+    <div class="status-check">
+        <h3>🔍 Power State Analysis</h3>
+        <div id="blurItemsStatus" class="status-indicator status-unknown">Blur Items: Analyzing...</div>
+        <div id="powerButtonStatus" class="status-indicator status-unknown">Power Button: Analyzing...</div>
+        <div id="syncStatus" class="status-indicator status-unknown">Synchronization: Analyzing...</div>
+
+        <button class="reload-btn" onclick="location.reload()">🔄 Reload Page</button>
+        <button class="reload-btn" onclick="analyzeStates()">🔍 Recheck States</button>
+    </div>
+
+    <div class="test-section">
+        <h3>📊 Test Data (for blur detection)</h3>
+
+        <div class="test-data">
+            Phone: 555-123-4567
+        </div>
+
+        <div class="test-data">
+            Email: test@example.com
+        </div>
+
+        <div class="test-data">
+            SSN: 123-45-6789
+        </div>
+
+        <div class="test-data">
+            Credit Card: 4532-1234-5678-9010
+        </div>
+
+        <div class="test-data">
+            Amount: $99.99
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h3>✅ Expected Results</h3>
+        <ul>
+            <li><strong>Power ON:</strong> Blur items visible + Power button shows "enabled" state</li>
+            <li><strong>Power OFF:</strong> Blur items hidden + Power button shows "disabled" state</li>
+            <li><strong>Synchronization:</strong> Both states should match immediately on page load</li>
+            <li><strong>No double-click:</strong> Single click should work to toggle power state</li>
+        </ul>
+    </div>
+
+    <script>
+        function analyzeStates() {
+            console.log('=== Power State Sync Analysis ===');
+
+            const blurItems = document.querySelectorAll('.blur-item, .unblurred-item');
+            const powerOffItems = document.querySelectorAll('.blur-item.power-off, .unblurred-item.power-off');
+            const powerButton = document.querySelector('.power-btn');
+
+            // Analyze blur items state
+            let blurItemsState = 'unknown';
+            let blurItemsStatusText = '';
+
+            if (blurItems.length === 0) {
+                blurItemsState = 'none';
+                blurItemsStatusText = 'No blur items found (extension may not be loaded)';
+            } else if (powerOffItems.length === blurItems.length) {
+                blurItemsState = 'off';
+                blurItemsStatusText = `All ${blurItems.length} blur items are disabled (power OFF)`;
+            } else if (powerOffItems.length === 0) {
+                blurItemsState = 'on';
+                blurItemsStatusText = `All ${blurItems.length} blur items are active (power ON)`;
+            } else {
+                blurItemsState = 'mixed';
+                blurItemsStatusText = `Mixed state: ${powerOffItems.length}/${blurItems.length} items disabled`;
+            }
+
+            // Analyze power button state
+            let powerButtonState = 'unknown';
+            let powerButtonStatusText = '';
+
+            if (!powerButton) {
+                powerButtonState = 'missing';
+                powerButtonStatusText = 'Power button not found (toolbar may not be loaded)';
+            } else if (powerButton.classList.contains('power-off')) {
+                powerButtonState = 'off';
+                powerButtonStatusText = 'Power button shows OFF state';
+            } else {
+                powerButtonState = 'on';
+                powerButtonStatusText = 'Power button shows ON state';
+            }
+
+            // Determine synchronization
+            let syncState = 'unknown';
+            let syncStatusText = '';
+
+            if (blurItemsState === 'none' || powerButtonState === 'missing') {
+                syncState = 'unknown';
+                syncStatusText = 'Cannot determine sync - components not loaded';
+            } else if (blurItemsState === 'mixed') {
+                syncState = 'error';
+                syncStatusText = '❌ ERROR: Mixed blur item states detected';
+            } else if (blurItemsState === powerButtonState) {
+                syncState = 'synchronized';
+                syncStatusText = '✅ SYNCHRONIZED: Blur items and power button match';
+            } else {
+                syncState = 'mismatch';
+                syncStatusText = `❌ MISMATCH: Blur items (${blurItemsState}) != Power button (${powerButtonState})`;
+            }
+
+            // Update UI
+            const blurItemsStatusEl = document.getElementById('blurItemsStatus');
+            const powerButtonStatusEl = document.getElementById('powerButtonStatus');
+            const syncStatusEl = document.getElementById('syncStatus');
+
+            blurItemsStatusEl.textContent = `Blur Items: ${blurItemsStatusText}`;
+            powerButtonStatusEl.textContent = `Power Button: ${powerButtonStatusText}`;
+            syncStatusEl.textContent = `Synchronization: ${syncStatusText}`;
+
+            // Set CSS classes
+            blurItemsStatusEl.className = `status-indicator ${getStatusClass(blurItemsState)}`;
+            powerButtonStatusEl.className = `status-indicator ${getStatusClass(powerButtonState)}`;
+            syncStatusEl.className = `status-indicator ${getStatusClass(syncState)}`;
+
+            // Console logging
+            console.log('Blur Items State:', blurItemsState, `(${blurItems.length} total, ${powerOffItems.length} disabled)`);
+            console.log('Power Button State:', powerButtonState);
+            console.log('Synchronization:', syncState);
+
+            return {
+                blurItems: blurItemsState,
+                powerButton: powerButtonState,
+                sync: syncState
+            };
+        }
+
+        function getStatusClass(state) {
+            switch (state) {
+                case 'synchronized':
+                case 'on':
+                case 'off':
+                    return 'status-ok';
+                case 'mismatch':
+                case 'error':
+                case 'mixed':
+                    return 'status-mismatch';
+                default:
+                    return 'status-unknown';
+            }
+        }
+
+        // Run analysis after extension loads
+        setTimeout(() => {
+            console.log('=== Power State Sync Test Page ===');
+            analyzeStates();
+        }, 2000);
+
+        // Re-run analysis periodically to catch async loading
+        let checkCount = 0;
+        const maxChecks = 10;
+
+        const checkInterval = setInterval(() => {
+            checkCount++;
+            console.log(`Check ${checkCount}/${maxChecks}`);
+
+            const result = analyzeStates();
+
+            // Stop checking if we get a definitive result or reach max checks
+            if (result.sync === 'synchronized' || result.sync === 'mismatch' || checkCount >= maxChecks) {
+                clearInterval(checkInterval);
+                console.log('Analysis complete. Final result:', result.sync);
+            }
+        }, 1000);
+    </script>
+</body>
+</html>

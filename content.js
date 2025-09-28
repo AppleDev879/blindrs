@@ -1387,6 +1387,7 @@ async function init() {
       console.warn('Extension context invalidated during init');
       // Still apply basic functionality without storage
       settings = getDefaultSettings();
+      updatePowerButtonState();
       blurSensitiveInfo(document.body);
       setupObserver();
       return;
@@ -1399,6 +1400,7 @@ async function init() {
           console.warn('Error loading settings:', chrome.runtime.lastError);
           settings = getDefaultSettings();
           blursHidden = false;  // Default to enabled
+          updatePowerButtonState();
         } else {
           if (data.patternSettings) {
             settings = data.patternSettings;
@@ -1411,6 +1413,9 @@ async function init() {
 
         console.log('[BLUR] Loaded settings:', settings);
         console.log('[BLUR] Global power state:', !blursHidden);
+
+        // Update power button state to match loaded power state
+        updatePowerButtonState();
 
         loadConfigForCurrentSite(() => {
           blurSensitiveInfo(document.body);
