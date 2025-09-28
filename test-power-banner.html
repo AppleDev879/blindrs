@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Power State & Banner Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .test-item {
+            margin: 10px 0;
+            padding: 5px;
+            background: #f9f9f9;
+        }
+        h1, h2 {
+            color: #333;
+        }
+        .instructions {
+            background: #e7f3ff;
+            padding: 15px;
+            border-left: 4px solid #2196F3;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="instructions">
+        <h2>🧪 Power State & Banner Test Instructions</h2>
+        <p><strong>Test the following:</strong></p>
+        <ol>
+            <li><strong>Banner:</strong> Look for a vertical "Blur Toolbar" banner on the left side of the screen</li>
+            <li><strong>Show Toolbar:</strong> Click the banner to show the toolbar</li>
+            <li><strong>Power State Sync:</strong> Toggle power in one tab, open another tab with this page - power state should be synced</li>
+            <li><strong>Popup Sync:</strong> Open popup - the power button should show correct state without clicking twice</li>
+            <li><strong>Close Toolbar:</strong> Use the X button to hide toolbar</li>
+        </ol>
+    </div>
+
+    <div class="test-section">
+        <h2>📱 Phone Numbers</h2>
+        <div class="test-item">Call us at 555-123-4567</div>
+        <div class="test-item">Emergency: (555) 987-6543</div>
+        <div class="test-item">International: +1-555-222-3333</div>
+    </div>
+
+    <div class="test-section">
+        <h2>🔢 Social Security Numbers</h2>
+        <div class="test-item">SSN: 123-45-6789</div>
+        <div class="test-item">Tax ID: 987-65-4321</div>
+    </div>
+
+    <div class="test-section">
+        <h2>📧 Email Addresses</h2>
+        <div class="test-item">Contact: john.doe@example.com</div>
+        <div class="test-item">Support: support@company.org</div>
+    </div>
+
+    <div class="test-section">
+        <h2>💳 Financial Information</h2>
+        <div class="test-item">Credit Card: 4532-1234-5678-9010</div>
+        <div class="test-item">Amount: $1,234.56</div>
+        <div class="test-item">Total: $999.99</div>
+    </div>
+
+    <div class="test-section">
+        <h2>🔢 Mixed Content Test</h2>
+        <div class="test-item">
+            Please call 555-555-0123 or email test@example.com about payment of $500.00.
+            SSN 123-45-6789 required for verification.
+        </div>
+    </div>
+
+    <script>
+        // Add some dynamic content to test real-time blurring
+        setTimeout(() => {
+            const dynamicSection = document.createElement('div');
+            dynamicSection.className = 'test-section';
+            dynamicSection.innerHTML = `
+                <h2>⚡ Dynamic Content Test</h2>
+                <div class="test-item">Dynamically added phone: 555-DYNAMIC</div>
+                <div class="test-item">Dynamic email: dynamic@test.com</div>
+            `;
+            document.body.appendChild(dynamicSection);
+        }, 2000);
+    </script>
+</body>
+</html>

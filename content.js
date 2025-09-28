@@ -219,6 +219,47 @@
       .blur-toolbar.dragging {
         opacity: 0.7;
       }
+      .blur-banner {
+        position: fixed;
+        left: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        background: white;
+        border-radius: 0 8px 8px 0;
+        box-shadow: 2px 0 8px rgba(0, 0, 0, 0.15);
+        padding: 12px 8px;
+        z-index: 999998;
+        cursor: pointer;
+        transition: transform 0.2s, box-shadow 0.2s;
+        user-select: none;
+        writing-mode: vertical-rl;
+        text-orientation: mixed;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        font-size: 13px;
+        font-weight: 500;
+        color: #333;
+      }
+      .blur-banner:hover {
+        transform: translateY(-50%) translateX(2px);
+        box-shadow: 3px 0 12px rgba(0, 0, 0, 0.2);
+      }
+      .blur-toolbar.hidden {
+        display: none !important;
+      }
+      .blur-toolbar .close-btn {
+        background: #dc3545;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        padding: 6px 8px;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: bold;
+        transition: background 0.2s;
+      }
+      .blur-toolbar .close-btn:hover {
+        background: #c82333;
+      }
     `;
     document.head.appendChild(style);
   }
@@ -516,14 +557,43 @@
       });
       blursHidden = true;
     }
+
+    // Save power state to storage and sync across tabs
+    savePowerState();
     updatePowerButtonState();
+  }
+
+  function savePowerState() {
+    const globalPowerState = !blursHidden; // Convert to enabled/disabled boolean
+
+    if (typeof chrome !== 'undefined' && chrome.storage) {
+      chrome.storage.sync.set({ globalPowerState }, () => {
+        if (chrome.runtime.lastError) {
+          console.warn('Error saving power state:', chrome.runtime.lastError);
+        } else {
+          console.log('[BLUR] Power state saved:', globalPowerState);
+
+          // Broadcast to other tabs via background script
+          chrome.runtime.sendMessage({
+            action: 'syncPowerState',
+            powerState: globalPowerState
+          }).catch(() => {
+            // Ignore errors if background script isn't available
+          });
+        }
+      });
+    }
   }
 
   function toggleToolbar() {
     const toolbar = document.querySelector('.blur-toolbar');
     if (toolbar) {
       toolbarVisible = !toolbarVisible;
-      toolbar.style.display = toolbarVisible ? 'flex' : 'none';
+      if (toolbarVisible) {
+        toolbar.classList.remove('hidden');
+      } else {
+        toolbar.classList.add('hidden');
+      }
       return toolbarVisible;
     }
     return false;
@@ -533,7 +603,7 @@
     const toolbar = document.querySelector('.blur-toolbar');
     if (toolbar) {
       toolbarVisible = true;
-      toolbar.style.display = 'flex';
+      toolbar.classList.remove('hidden');
     }
   }
 
@@ -541,14 +611,21 @@
     const toolbar = document.querySelector('.blur-toolbar');
     if (toolbar) {
       toolbarVisible = false;
-      toolbar.style.display = 'none';
+      toolbar.classList.add('hidden');
     }
   }
 
   function createToolbar() {
+    // Create banner
+    const banner = document.createElement('div');
+    banner.className = 'blur-banner';
+    banner.textContent = 'Blur Toolbar';
+    banner.title = 'Click to show/hide toolbar';
+    document.body.appendChild(banner);
+
+    // Create toolbar
     const toolbar = document.createElement('div');
-    toolbar.className = 'blur-toolbar';
-    toolbar.style.display = 'none'; // Hidden by default
+    toolbar.className = 'blur-toolbar hidden'; // Hidden by default
     toolbar.innerHTML = `
       <span class="toolbar-drag-handle">⋮⋮</span>
       <button class="power-btn" title="Toggle All Blurs">⏻</button>
@@ -560,9 +637,16 @@
         <input type="range" class="blur-slider" min="1" max="20" value="8">
         <span id="intensityValue">8px</span>
       </div>
+      <button class="close-btn" title="Hide toolbar">✕</button>
     `;
 
     document.body.appendChild(toolbar);
+
+    // Banner click handler to toggle toolbar
+    banner.addEventListener('click', () => {
+      toolbar.classList.toggle('hidden');
+      toolbarVisible = !toolbar.classList.contains('hidden');
+    });
 
     // Make toolbar draggable
     let isDragging = false;
@@ -602,6 +686,12 @@
     // Zone drawing
     toolbar.querySelector('#zoneDrawBtn').addEventListener('click', () => {
       toggleZoneDrawing();
+    });
+
+    // Close button
+    toolbar.querySelector('.close-btn').addEventListener('click', () => {
+      toolbar.classList.add('hidden');
+      toolbarVisible = false;
     });
 
     // Blur intensity slider
@@ -1089,17 +1179,23 @@
 
     // Load settings from storage
     try {
-      chrome.storage.sync.get(['patternSettings'], (data) => {
+      chrome.storage.sync.get(['patternSettings', 'globalPowerState'], (data) => {
         if (chrome.runtime.lastError) {
           console.warn('Error loading settings:', chrome.runtime.lastError);
           settings = getDefaultSettings();
-        } else if (data.patternSettings) {
-          settings = data.patternSettings;
+          blursHidden = false;  // Default to enabled
         } else {
-          settings = getDefaultSettings();
+          if (data.patternSettings) {
+            settings = data.patternSettings;
+          } else {
+            settings = getDefaultSettings();
+          }
+          // Load global power state
+          blursHidden = data.globalPowerState === false; // false means disabled, true means enabled
         }
 
         console.log('[BLUR] Loaded settings:', settings);
+        console.log('[BLUR] Global power state:', !blursHidden);
 
         loadConfigForCurrentSite(() => {
           blurSensitiveInfo(document.body);
@@ -1152,6 +1248,50 @@
           return true;
         } else if (request.action === 'getToolbarState') {
           sendResponse({ toolbarVisible: toolbarVisible });
+          return true;
+        } else if (request.action === 'powerStateChanged') {
+          // Sync power state from other tabs
+          const newPowerState = request.powerState;
+          blursHidden = !newPowerState; // Convert enabled/disabled to hidden boolean
+          console.log('[BLUR] Power state synced from other tab:', newPowerState);
+
+          // Apply the new power state immediately
+          if (blursHidden) {
+            // Hide all blurs
+            document.querySelectorAll('.blur-item').forEach(el => {
+              el.style.filter = 'none';
+            });
+            customBlurs.forEach((data) => {
+              const element = data.element;
+              if (element && element.isConnected) {
+                element.style.filter = 'none';
+              }
+            });
+            blurZones.forEach(zone => {
+              if (zone.element && zone.element.isConnected) {
+                zone.element.style.display = 'none';
+              }
+            });
+          } else {
+            // Show all blurs
+            document.querySelectorAll('.blur-item').forEach(el => {
+              el.style.filter = `blur(${blurIntensity}px)`;
+            });
+            customBlurs.forEach((data) => {
+              const element = data.element;
+              if (element && element.isConnected) {
+                element.style.filter = `blur(${data.intensity}px)`;
+              }
+            });
+            blurZones.forEach(zone => {
+              if (zone.element && zone.element.isConnected) {
+                zone.element.style.display = '';
+              }
+            });
+          }
+          updatePowerButtonState();
+        } else if (request.action === 'getPowerState') {
+          sendResponse({ powerState: !blursHidden });
           return true;
         }
       } catch (error) {

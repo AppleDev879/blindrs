@@ -30,7 +30,8 @@ chrome.runtime.onInstalled.addListener(async (details) => {
     };
 
     await chrome.storage.sync.set({
-      patternSettings: defaultSettings
+      patternSettings: defaultSettings,
+      globalPowerState: true  // Extension enabled by default
     });
 
     // Open settings page on first install
@@ -73,9 +74,31 @@ chrome.runtime.onInstalled.addListener(async (details) => {
       };
 
       await chrome.storage.sync.set({
-        patternSettings: defaultSettings
+        patternSettings: defaultSettings,
+        globalPowerState: true  // Extension enabled by default
       });
     }
+  }
+});
+
+// Handle messages for power state synchronization
+chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (request.action === 'syncPowerState') {
+    // Broadcast power state change to all tabs
+    chrome.tabs.query({}, (tabs) => {
+      tabs.forEach(tab => {
+        if (tab.id !== sender.tab?.id) { // Don't send to originating tab
+          chrome.tabs.sendMessage(tab.id, {
+            action: 'powerStateChanged',
+            powerState: request.powerState
+          }).catch(() => {
+            // Ignore errors for tabs that can't receive messages
+          });
+        }
+      });
+    });
+    sendResponse({ success: true });
+    return true;
   }
 });
 

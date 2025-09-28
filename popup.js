@@ -2,8 +2,8 @@
 let currentSettings = {};
 
 async function init() {
-  // Load current settings
-  chrome.storage.sync.get(['patternSettings'], (data) => {
+  // Load current settings and power state
+  chrome.storage.sync.get(['patternSettings', 'globalPowerState'], (data) => {
     if (data.patternSettings) {
       currentSettings = data.patternSettings;
     } else {
@@ -33,6 +33,10 @@ async function init() {
         licensePlate: false
       };
     }
+
+    // Update power button based on global state
+    const globalPowerState = data.globalPowerState !== false; // Default to true if not set
+    updatePowerButton(globalPowerState);
 
     renderCategories();
     updateStats();
@@ -166,6 +170,15 @@ function updateCategoryCheckboxes() {
   });
 }
 
+function updatePowerButton(powerState) {
+  const toggleBtn = document.getElementById('toggleAllBtn');
+  if (toggleBtn) {
+    toggleBtn.textContent = powerState ? '⏻ Disable Blurs' : '⏻ Enable Blurs';
+    toggleBtn.style.background = powerState ? '#667eea' : '#999';
+    toggleBtn.style.color = 'white';
+  }
+}
+
 function saveAndApplySettings() {
   // Save settings to storage
   chrome.storage.sync.set({ patternSettings: currentSettings }, () => {
@@ -258,7 +271,19 @@ document.getElementById('toggleToolbarBtn').addEventListener('click', () => {
 document.getElementById('toggleAllBtn').addEventListener('click', () => {
   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
     if (tabs[0]) {
-      chrome.tabs.sendMessage(tabs[0].id, { action: 'toggleAllBlurs' });
+      // First get the current power state
+      chrome.tabs.sendMessage(tabs[0].id, { action: 'getPowerState' }, (response) => {
+        if (response && response.powerState !== undefined) {
+          const currentPowerState = response.powerState;
+          const newPowerState = !currentPowerState;
+
+          // Update button immediately for responsive UI
+          updatePowerButton(newPowerState);
+
+          // Toggle the power state
+          chrome.tabs.sendMessage(tabs[0].id, { action: 'toggleAllBlurs' });
+        }
+      });
     }
   });
 });
@@ -283,6 +308,13 @@ chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       if (response && response.toolbarVisible !== undefined) {
         const btn = document.getElementById('toggleToolbarBtn');
         btn.textContent = response.toolbarVisible ? '🔧 Hide Toolbar' : '🔧 Show Toolbar';
+      }
+    });
+
+    // Get power state
+    chrome.tabs.sendMessage(tabs[0].id, { action: 'getPowerState' }, (response) => {
+      if (response && response.powerState !== undefined) {
+        updatePowerButton(response.powerState);
       }
     });
   }
