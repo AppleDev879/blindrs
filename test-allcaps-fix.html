@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>All-Caps Words Fix Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            background: #f9f9f9;
+            border-radius: 5px;
+        }
+        .test-content {
+            font-family: monospace;
+            font-size: 14px;
+            background: white;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            margin: 10px 0;
+        }
+        .should-not-blur {
+            border-color: #4CAF50;
+            background: #e8f5e8;
+        }
+        .should-blur {
+            border-color: #2196F3;
+            background: #e3f2fd;
+        }
+        h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        .instructions {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔧 All-Caps Words Fix Test</h1>
+
+    <div class="instructions">
+        <h3>📋 Test Instructions</h3>
+        <p><strong>Expected Behavior:</strong></p>
+        <ul>
+            <li><strong>Green sections:</strong> All-caps words should NOT be blurred</li>
+            <li><strong>Blue sections:</strong> Valid license plates should still be blurred (if enabled)</li>
+        </ul>
+        <p>Enable "License Plates" in the extension popup to test the blue sections.</p>
+    </div>
+
+    <div class="test-section should-not-blur">
+        <h3>❌ These All-Caps Words Should NOT Be Blurred</h3>
+        <div class="test-content">Status: TESTING the system</div>
+        <div class="test-content">Result: SUCCESS or FAILURE</div>
+        <div class="test-content">Type: WARNING or ERROR message</div>
+        <div class="test-content">System: NETWORK CONNECTION FAILED</div>
+        <div class="test-content">Config: EXAMPLE SETTINGS loaded</div>
+        <div class="test-content">Update: VERSION 2.0 RELEASED</div>
+        <div class="test-content">Notice: IMPORTANT SECURITY UPDATE</div>
+        <div class="test-content">Service: DATABASE CONNECTION ACTIVE</div>
+    </div>
+
+    <div class="test-section should-blur">
+        <h3>✅ These License Plates Should Still Be Blurred</h3>
+        <div class="test-content">License: ABC-1234</div>
+        <div class="test-content">Plate: XYZ 789</div>
+        <div class="test-content">Vehicle: ABC123</div>
+        <div class="test-content">Registration: DEF1234</div>
+        <div class="test-content">Tag: 123-ABC</div>
+        <div class="test-content">Number: GHI567</div>
+    </div>
+
+    <div class="test-section should-not-blur">
+        <h3>❌ Mixed Content - Only License Plates Should Blur</h3>
+        <div class="test-content">SYSTEM STATUS: License plate ABC123 detected in NETWORK logs</div>
+        <div class="test-content">WARNING: Vehicle XYZ789 requires URGENT maintenance</div>
+        <div class="test-content">ERROR: Could not process plate DEF-456 in DATABASE</div>
+    </div>
+
+    <script>
+        function analyzeBlurs() {
+            console.log('=== All-Caps Fix Analysis ===');
+
+            const shouldNotBlurSections = document.querySelectorAll('.should-not-blur');
+            const shouldBlurSections = document.querySelectorAll('.should-blur');
+
+            let allCapsBlurred = 0;
+            let licensePlatesBlurred = 0;
+
+            console.log('\n--- Checking sections that should NOT have all-caps words blurred ---');
+            shouldNotBlurSections.forEach((section, index) => {
+                const contents = section.querySelectorAll('.test-content');
+                contents.forEach((content, i) => {
+                    const text = content.textContent;
+                    const blurs = content.querySelectorAll('.blur-item, .unblurred-item');
+
+                    console.log(`Section ${index + 1}, Item ${i + 1}: "${text}"`);
+
+                    blurs.forEach(blur => {
+                        const blurredText = blur.textContent;
+                        const type = blur.dataset.blurType;
+
+                        // Check if it's an all-caps word (6+ chars, all letters)
+                        if (/^[A-Z]{6,}$/.test(blurredText)) {
+                            console.log(`❌ All-caps word incorrectly blurred: "${blurredText}" (${type})`);
+                            allCapsBlurred++;
+                        } else {
+                            console.log(`✅ Non-word pattern blurred: "${blurredText}" (${type})`);
+                            licensePlatesBlurred++;
+                        }
+                    });
+
+                    if (blurs.length === 0) {
+                        console.log(`✅ No inappropriate blurs found`);
+                    }
+                });
+            });
+
+            console.log('\n--- Checking sections that should have license plates blurred ---');
+            shouldBlurSections.forEach((section, index) => {
+                const contents = section.querySelectorAll('.test-content');
+                contents.forEach((content, i) => {
+                    const text = content.textContent;
+                    const blurs = content.querySelectorAll('.blur-item, .unblurred-item');
+
+                    console.log(`Section ${index + 1}, Item ${i + 1}: "${text}"`);
+                    console.log(`  License plate blurs found: ${blurs.length}`);
+
+                    blurs.forEach(blur => {
+                        const blurredText = blur.textContent;
+                        const type = blur.dataset.blurType;
+                        console.log(`  - "${blurredText}" (${type})`);
+                        licensePlatesBlurred++;
+                    });
+                });
+            });
+
+            console.log('\n=== SUMMARY ===');
+            console.log(`All-caps words incorrectly blurred: ${allCapsBlurred}`);
+            console.log(`License plates correctly blurred: ${licensePlatesBlurred}`);
+
+            if (allCapsBlurred === 0) {
+                console.log('✅ SUCCESS: No all-caps words were incorrectly blurred!');
+                document.body.style.border = '5px solid green';
+            } else {
+                console.log('❌ FAILURE: Some all-caps words were incorrectly blurred');
+                document.body.style.border = '5px solid red';
+            }
+        }
+
+        // Run analysis after page loads and extension processes
+        setTimeout(analyzeBlurs, 2000);
+
+        // Add button to re-run analysis
+        const button = document.createElement('button');
+        button.textContent = '🔍 Analyze Blurs';
+        button.style.cssText = 'position: fixed; top: 20px; right: 20px; padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; z-index: 1000;';
+        button.onclick = analyzeBlurs;
+        document.body.appendChild(button);
+    </script>
+</body>
+</html>

@@ -189,9 +189,9 @@ const BLUR_PROFILES = {
       licensePlate: {
         id: "licensePlate",
         name: "License Plates",
-        pattern: /\b[A-Z]{2,3}[-\s]?[0-9]{3,4}\b|\b[0-9]{2,3}[-\s]?[A-Z]{2,3}\b|\b(?=.*[A-Z])[A-Z0-9]{6,7}\b/g,
+        pattern: /\b[A-Z]{2,3}[-\s]?[0-9]{3,4}\b|\b[0-9]{2,3}[-\s]?[A-Z]{2,3}\b|\b(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{6,7}\b/g,
         defaultEnabled: false,
-        examples: ["ABC-1234", "XYZ 789"]
+        examples: ["ABC-1234", "XYZ 789", "ABC123"]
       }
     }
   }
