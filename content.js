@@ -1451,7 +1451,9 @@ async function init() {
           console.warn('Error loading settings:', chrome.runtime.lastError);
           settings = getDefaultSettings();
           blursHidden = false;  // Default to enabled
+          blurSensitiveInfo(document.body);
           updatePowerButtonState();
+          setupObserver();
         } else {
           if (data.patternSettings) {
             settings = data.patternSettings;
@@ -1465,11 +1467,10 @@ async function init() {
         console.log('[BLUR] Loaded settings:', settings);
         console.log('[BLUR] Global power state:', !blursHidden);
 
-        // Update power button state to match loaded power state
-        updatePowerButtonState();
-
         loadConfigForCurrentSite(() => {
           blurSensitiveInfo(document.body);
+          // Apply power state AFTER blurs are created
+          updatePowerButtonState();
           setupObserver();
         });
       });
@@ -1478,6 +1479,7 @@ async function init() {
       // Fallback to defaults
       settings = getDefaultSettings();
       blurSensitiveInfo(document.body);
+      updatePowerButtonState();
       setupObserver();
     }
   }
