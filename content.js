@@ -908,12 +908,63 @@
     const countElement = document.querySelector('.blur-count');
     const powerBtn = document.querySelector('.power-btn');
 
+    console.log('[BLUR] updatePowerButtonState called');
+    console.log('[BLUR] - blursHidden:', blursHidden);
+    console.log('[BLUR] - blurCount:', blurCount);
+    console.log('[BLUR] - blurredCount:', blurredCount);
+    console.log('[BLUR] - powerBtn found:', !!powerBtn);
+
     if (countElement) {
       countElement.textContent = blurCount;
     }
 
+    // Apply power state to all blur items
+    if (blursHidden) {
+      console.log('[BLUR] - Applying power OFF state to all blurs');
+      document.querySelectorAll('.blur-item').forEach(el => {
+        el.style.filter = 'none';
+        el.classList.add('power-off');
+      });
+      document.querySelectorAll('.unblurred-item').forEach(el => {
+        el.classList.add('power-off');
+      });
+      customBlurs.forEach((data) => {
+        const element = data.element;
+        if (element && element.isConnected) {
+          element.style.filter = 'none';
+        }
+      });
+      blurZones.forEach(zone => {
+        if (zone.element && zone.element.isConnected) {
+          zone.element.style.display = 'none';
+        }
+      });
+    } else {
+      console.log('[BLUR] - Applying power ON state to all blurs');
+      document.querySelectorAll('.blur-item').forEach(el => {
+        el.style.filter = `blur(${blurIntensity}px)`;
+        el.classList.remove('power-off');
+      });
+      document.querySelectorAll('.unblurred-item').forEach(el => {
+        el.classList.remove('power-off');
+      });
+      customBlurs.forEach((data) => {
+        const element = data.element;
+        if (element && element.isConnected) {
+          element.style.filter = `blur(${data.intensity}px)`;
+        }
+      });
+      blurZones.forEach(zone => {
+        if (zone.element && zone.element.isConnected) {
+          zone.element.style.display = '';
+        }
+      });
+    }
+
+    // Update button visual state
     if (powerBtn) {
-      if (blurredCount === 0 && blurCount > 0) {
+      const actualBlurredCount = document.querySelectorAll('.blur-item:not(.power-off)').length;
+      if (actualBlurredCount === 0 && blurCount > 0) {
         powerBtn.classList.add('all-hidden');
       } else {
         powerBtn.classList.remove('all-hidden');
@@ -1466,6 +1517,8 @@ async function init() {
 
         console.log('[BLUR] Loaded settings:', settings);
         console.log('[BLUR] Global power state:', !blursHidden);
+        console.log('[BLUR] blursHidden flag:', blursHidden);
+        console.log('[BLUR] Raw storage data:', data);
 
         loadConfigForCurrentSite(() => {
           blurSensitiveInfo(document.body);
