@@ -1521,8 +1521,10 @@ async function init() {
         console.log('[BLUR] Raw storage data:', data);
 
         loadConfigForCurrentSite(() => {
+          console.log('[BLUR] Config callback executed, about to blur and apply power state');
           blurSensitiveInfo(document.body);
           // Apply power state AFTER blurs are created
+          console.log('[BLUR] About to call updatePowerButtonState with blursHidden:', blursHidden);
           updatePowerButtonState();
           setupObserver();
         });
