@@ -1188,7 +1188,6 @@
   function addManualException(text, type, action) {
     const key = getExceptionKey(text, type);
     manualExceptions.set(key, action);
-    updateBadge();
   }
 
   function hasManualException(text, type) {
@@ -1210,14 +1209,6 @@
     return exceptions;
   }
 
-  function updateBadge() {
-    chrome.runtime.sendMessage({
-      action: 'updateBadge',
-      count: manualExceptions.size
-    }).catch(() => {
-      // Ignore errors if background script isn't available
-    });
-  }
 
   function serializeCustomBlurs() {
     const blurs = [];
@@ -1429,8 +1420,6 @@
         }
       }
 
-      // Update badge with current exception count
-      updateBadge();
 
       if (callback) callback();
     });
@@ -1590,7 +1579,6 @@ async function init() {
           console.log('[BLUR] Resetting all manual exceptions for current site');
           manualExceptions.clear();
           saveConfigForCurrentSite();
-          updateBadge();
           debouncedReapplyBlurs();
           sendResponse({ success: true, count: 0 });
           return true;
