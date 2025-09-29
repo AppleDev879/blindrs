@@ -91,8 +91,9 @@
       }
       .blur-toolbar {
         position: fixed;
-        top: 20px;
-        right: 20px;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
         background: white;
         border-radius: 8px;
         box-shadow: 0 2px 10px rgba(0,0,0,0.1);
@@ -839,15 +840,20 @@
     handle.addEventListener('mousedown', (e) => {
       isDragging = true;
       toolbar.classList.add('dragging');
-      dragOffset.x = e.clientX - toolbar.offsetLeft;
-      dragOffset.y = e.clientY - toolbar.offsetTop;
+
+      // Get the toolbar's current position accounting for transform
+      const rect = toolbar.getBoundingClientRect();
+      dragOffset.x = e.clientX - rect.left;
+      dragOffset.y = e.clientY - rect.top;
     });
 
     document.addEventListener('mousemove', (e) => {
       if (isDragging) {
+        // Remove transform and set absolute positioning when dragging
+        toolbar.style.transform = 'none';
         toolbar.style.left = `${e.clientX - dragOffset.x}px`;
         toolbar.style.top = `${e.clientY - dragOffset.y}px`;
-        toolbar.style.right = 'auto';
+        toolbar.style.bottom = 'auto';
       }
     });
 
