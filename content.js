@@ -748,22 +748,34 @@
   function savePowerState() {
     const globalPowerState = !blursHidden; // Convert to enabled/disabled boolean
 
-    if (typeof chrome !== 'undefined' && chrome.storage) {
-      chrome.storage.sync.set({ globalPowerState }, () => {
-        if (chrome.runtime.lastError) {
-          console.warn('Error saving power state:', chrome.runtime.lastError);
-        } else {
-          console.log('[BLUR] Power state saved:', globalPowerState);
+    // Check if extension context is still valid
+    if (!chrome.runtime || !chrome.runtime.id) {
+      console.warn('[BLUR] Extension context invalidated, cannot save power state');
+      return;
+    }
 
-          // Broadcast to other tabs via background script
-          chrome.runtime.sendMessage({
-            action: 'syncPowerState',
-            powerState: globalPowerState
-          }).catch(() => {
-            // Ignore errors if background script isn't available
-          });
-        }
-      });
+    if (typeof chrome !== 'undefined' && chrome.storage) {
+      try {
+        chrome.storage.sync.set({ globalPowerState }, () => {
+          if (chrome.runtime.lastError) {
+            console.warn('Error saving power state:', chrome.runtime.lastError);
+          } else {
+            console.log('[BLUR] Power state saved:', globalPowerState);
+
+            // Broadcast to other tabs via background script
+            if (chrome.runtime && chrome.runtime.id) {
+              chrome.runtime.sendMessage({
+                action: 'syncPowerState',
+                powerState: globalPowerState
+              }).catch(() => {
+                // Ignore errors if background script isn't available
+              });
+            }
+          }
+        });
+      } catch (error) {
+        console.warn('[BLUR] Error in savePowerState:', error.message);
+      }
     }
   }
 
@@ -1008,13 +1020,14 @@
       const element = e.target;
       element.classList.remove('blur-highlight');
 
-      const elemId = generateElementId(element);
+      // Generate a stable CSS selector to use as the Map key
+      const selector = generateElementSelector(element);
 
-      if (customBlurs.has(elemId)) {
+      if (customBlurs.has(selector)) {
         // Remove blur
         element.classList.remove('custom-blur-element');
         element.style.filter = '';
-        customBlurs.delete(elemId);
+        customBlurs.delete(selector);
       } else {
         // Add blur
         element.classList.add('custom-blur-element');
@@ -1023,8 +1036,8 @@
         const removeBlurHandler = function(e) {
           e.stopPropagation();
           e.preventDefault();
-          const elemId = generateElementId(this);
-          customBlurs.delete(elemId);
+          const selector = generateElementSelector(this);
+          customBlurs.delete(selector);
           this.classList.remove('custom-blur-element');
           this.style.filter = '';
           this.removeEventListener('click', removeBlurHandler);
@@ -1033,7 +1046,7 @@
         };
 
         element.addEventListener('click', removeBlurHandler);
-        customBlurs.set(elemId, { element, intensity: blurIntensity });
+        customBlurs.set(selector, { element, intensity: blurIntensity });
       }
 
       saveConfigForCurrentSite();
@@ -1041,11 +1054,40 @@
     }
   }
 
-  function generateElementId(element) {
-    const tag = element.tagName;
-    const classes = Array.from(element.classList).join('.');
-    const text = element.textContent.substring(0, 20);
-    return `${tag}_${classes}_${text}`;
+  function generateElementSelector(element) {
+    // Generate a CSS selector for the element (used as Map key for session)
+    // Priority: ID > classes > nth-of-type
+    let selector = element.tagName.toLowerCase();
+
+    if (element.id) {
+      selector += `#${element.id}`;
+    } else {
+      // Filter out dynamic/temporary classes
+      const stableClasses = Array.from(element.classList).filter(cls =>
+        cls &&
+        cls !== 'custom-blur-element' &&
+        cls !== 'blur-highlight' &&
+        cls !== 'power-off'
+      );
+
+      if (stableClasses.length > 0) {
+        selector += '.' + stableClasses.join('.');
+      } else {
+        // Fallback: use nth-of-type for position-based selection
+        const parent = element.parentElement;
+        if (parent) {
+          const siblings = Array.from(parent.children).filter(child =>
+            child.tagName.toLowerCase() === element.tagName.toLowerCase()
+          );
+          const index = siblings.indexOf(element);
+          if (index >= 0) {
+            selector += `:nth-of-type(${index + 1})`;
+          }
+        }
+      }
+    }
+
+    return selector;
   }
 
   function toggleZoneDrawing() {
@@ -1262,50 +1304,8 @@
 
 
   function serializeCustomBlurs() {
-    const blurs = [];
-    console.log('[BLUR] Serializing custom blurs, customBlurs.size:', customBlurs.size);
-    customBlurs.forEach((data, elemId) => {
-      try {
-        const element = data.element;
-        if (element && element.isConnected) {
-          // Filter out 'custom-blur-element' class when generating selector
-          const classList = element.className.split(' ').filter(cls => cls && cls !== 'custom-blur-element');
-          const classesStr = classList.length > 0 ? classList.join('.') : '';
-
-          // Build selector with fallback strategies
-          let selector = element.tagName.toLowerCase();
-          if (element.id) {
-            selector += `#${element.id}`;
-          } else if (classesStr) {
-            selector += `.${classesStr}`;
-          } else {
-            // Fallback: use nth-child if no id or stable classes
-            const parent = element.parentElement;
-            if (parent) {
-              const siblings = Array.from(parent.children).filter(child =>
-                child.tagName.toLowerCase() === element.tagName.toLowerCase()
-              );
-              const index = siblings.indexOf(element);
-              if (index >= 0) {
-                selector += `:nth-of-type(${index + 1})`;
-              }
-            }
-          }
-
-          const blurItem = {
-            elemId: elemId,  // Store the original key
-            selector: selector, // Store CSS selector for finding element
-            intensity: data.intensity
-          };
-          blurs.push(blurItem);
-          console.log('[BLUR] Serialized custom blur:', selector);
-        }
-      } catch (e) {
-        console.warn('[BLUR] Error serializing custom blur:', e);
-      }
-    });
-    console.log('[BLUR] Total custom blurs serialized:', blurs.length);
-    return blurs;
+    // Custom blurs are no longer persisted - return empty array
+    return [];
   }
 
   function serializeBlurZones() {
@@ -1398,53 +1398,8 @@
         });
       }
 
-      // Load custom blurs
-      if (config.customBlurs && config.customBlurs.length > 0) {
-        console.log('[BLUR] Loading custom blurs from config:', config.customBlurs.length);
-        config.customBlurs.forEach(blurData => {
-          try {
-            const element = document.querySelector(blurData.selector);
-
-            if (element) {
-              const removeBlurHandler = function(e) {
-                e.stopPropagation();
-                e.preventDefault();
-                const elemId = generateElementId(this);
-                customBlurs.delete(elemId);
-                this.classList.remove('custom-blur-element');
-                this.style.filter = '';
-                this.removeEventListener('click', removeBlurHandler);
-                checkIfAllBlursRemoved();
-                saveConfigForCurrentSite();
-              };
-
-              element.addEventListener('click', removeBlurHandler);
-              const key = blurData.elemId || blurData.selector;
-              customBlurs.set(key, { element, intensity: blurData.intensity });
-              element.classList.add('custom-blur-element');
-              element.style.filter = `blur(${blurData.intensity}px)`;
-              console.log('[BLUR] Restored custom blur with key:', key);
-            } else {
-              console.warn('[BLUR] Element not found for selector:', blurData.selector);
-
-              // Debug: try to find similar elements
-              const tagName = blurData.selector.split(/[#.]/)[0];
-              if (tagName) {
-                const similarElements = document.querySelectorAll(tagName);
-                console.log(`[BLUR] Found ${similarElements.length} elements with tag '${tagName}':`);
-                similarElements.forEach((el, i) => {
-                  console.log(`  ${i + 1}. ${el.tagName}${el.id ? '#' + el.id : ''}${el.className ? '.' + el.className.split(' ').join('.') : ''}`);
-                });
-              }
-            }
-          } catch (e) {
-            console.warn('Failed to restore custom blur:', e);
-          }
-        });
-        console.log('[BLUR] Custom blurs loaded, customBlurs.size:', customBlurs.size);
-      } else {
-        console.log('[BLUR] No custom blurs to load');
-      }
+      // Custom blurs are no longer persisted - skip loading
+      // (They only last for the current page session)
 
       // Load blur zones
       if (config.blurZones && config.blurZones.length > 0) {
