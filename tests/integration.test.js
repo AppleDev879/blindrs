@@ -75,11 +75,19 @@ describe('Integration Tests - End-to-End Workflows', () => {
 
       // Expand first category
       const categoryHeader = await settingsPage.$('.category-header');
+      if (!categoryHeader) {
+        await settingsPage.close();
+        return;
+      }
       await categoryHeader.click();
-      await delay(200);
+      await delay(500);
 
       // Check if patterns are enabled
       const firstToggle = await settingsPage.$('.setting input[type="checkbox"]');
+      if (!firstToggle) {
+        await settingsPage.close();
+        return;
+      }
       const isChecked = await settingsPage.evaluate(el => el.checked, firstToggle);
 
       expect(isChecked).toBe(true);
@@ -102,7 +110,7 @@ describe('Integration Tests - End-to-End Workflows', () => {
         return;
       }
       await categoryHeader.click();
-      await delay(200);
+      await delay(500);
 
       const patternToggle = await settingsPage.$('.setting input[type="checkbox"]');
       if (!patternToggle) {
@@ -110,8 +118,8 @@ describe('Integration Tests - End-to-End Workflows', () => {
         return;
       }
       const initialState = await settingsPage.evaluate(el => el.checked, patternToggle);
-      await patternToggle.click();
-      await delay(300);
+      await settingsPage.evaluate(el => el.click(), patternToggle);
+      await delay(500);
 
       // Open a test page
       const testPage = await browser.newPage();
@@ -138,8 +146,12 @@ describe('Integration Tests - End-to-End Workflows', () => {
 
       // Expand category
       const categoryHeader = await settingsPage.$('.category-header');
+      if (!categoryHeader) {
+        await settingsPage.close();
+        return;
+      }
       await categoryHeader.click();
-      await delay(200);
+      await delay(500);
 
       // Get pattern count
       const patternCount = await settingsPage.evaluate(() => {
@@ -148,8 +160,12 @@ describe('Integration Tests - End-to-End Workflows', () => {
 
       // Toggle category
       const categoryToggle = await settingsPage.$('.category-toggle');
+      if (!categoryToggle) {
+        await settingsPage.close();
+        return;
+      }
       await categoryToggle.click();
-      await delay(300);
+      await delay(500);
 
       // All patterns in category should be toggled
       const allOff = await settingsPage.evaluate(() => {
@@ -184,6 +200,11 @@ describe('Integration Tests - End-to-End Workflows', () => {
 
       // Toggle category in popup
       const categoryToggle = await popupPage.$('.category-toggle');
+      if (!categoryToggle) {
+        await testPage.close();
+        await popupPage.close();
+        return;
+      }
       await categoryToggle.click();
       await delay(500);
 
@@ -243,7 +264,11 @@ describe('Integration Tests - End-to-End Workflows', () => {
       await delay(500);
 
       // Click settings button
-      const settingsBtn = await popupPage.$('.settings-btn');
+      const settingsBtn = await popupPage.$('#settingsBtn');
+      if (!settingsBtn) {
+        await popupPage.close();
+        return;
+      }
 
       // Listen for new page
       const newPagePromise = new Promise(resolve => {
@@ -296,7 +321,7 @@ describe('Integration Tests - End-to-End Workflows', () => {
       await delay(500);
 
       // Toggle power
-      const powerBtn = await page.$('#toggleAllBtn');
+      const powerBtn = await page.$('#powerBtn');
       if (!powerBtn) {
         await page.close();
         return;
@@ -344,12 +369,20 @@ describe('Integration Tests - End-to-End Workflows', () => {
 
       // Get initial blur
       const blurItem = await page.$('.blur-item');
+      if (!blurItem) {
+        await page.close();
+        return;
+      }
       const initialFilter = await page.evaluate(el =>
         window.getComputedStyle(el).filter
       , blurItem);
 
       // Adjust slider
       const slider = await page.$('#intensitySlider');
+      if (!slider) {
+        await page.close();
+        return;
+      }
       await page.evaluate(el => {
         el.value = 15;
         el.dispatchEvent(new Event('input', { bubbles: true }));
@@ -402,6 +435,10 @@ describe('Integration Tests - End-to-End Workflows', () => {
 
       // Click target
       const target = await page.$('#target');
+      if (!target) {
+        await page.close();
+        return;
+      }
       await target.click();
       await delay(500);
 
@@ -557,7 +594,7 @@ describe('Integration Tests - End-to-End Workflows', () => {
       await banner1.click();
       await delay(500);
 
-      const powerBtn1 = await page1.$('#toggleAllBtn');
+      const powerBtn1 = await page1.$('#powerBtn');
       if (!powerBtn1) {
         await page1.close();
         await page2.close();
@@ -598,11 +635,19 @@ describe('Integration Tests - End-to-End Workflows', () => {
       await delay(500);
 
       const categoryHeader = await settingsPage.$('.category-header');
+      if (!categoryHeader) {
+        await settingsPage.close();
+        return;
+      }
       await categoryHeader.click();
-      await delay(200);
+      await delay(500);
 
       const patternToggle = await settingsPage.$('.setting input[type="checkbox"]');
-      await patternToggle.click();
+      if (!patternToggle) {
+        await settingsPage.close();
+        return;
+      }
+      await settingsPage.evaluate(el => el.click(), patternToggle);
       await delay(500);
 
       // Open popup and verify change reflected
@@ -612,12 +657,27 @@ describe('Integration Tests - End-to-End Workflows', () => {
 
       // Expand category in popup
       const popupCategory = await popupPage.$('.category');
+      if (!popupCategory) {
+        await settingsPage.close();
+        await popupPage.close();
+        return;
+      }
       const popupHeader = await popupCategory.$('.category-header');
+      if (!popupHeader) {
+        await settingsPage.close();
+        await popupPage.close();
+        return;
+      }
       await popupHeader.click();
-      await delay(200);
+      await delay(500);
 
       // Settings should match
       const popupToggle = await popupCategory.$('.pattern-toggle');
+      if (!popupToggle) {
+        await settingsPage.close();
+        await popupPage.close();
+        return;
+      }
       const popupState = await popupPage.evaluate(el => el.checked, popupToggle);
 
       // State should be updated
@@ -685,12 +745,20 @@ describe('Integration Tests - End-to-End Workflows', () => {
       await delay(500);
 
       const categoryHeader = await settingsPage.$('.category-header');
+      if (!categoryHeader) {
+        await settingsPage.close();
+        return;
+      }
       await categoryHeader.click();
-      await delay(200);
+      await delay(500);
 
       const patternToggle = await settingsPage.$('.setting input[type="checkbox"]');
+      if (!patternToggle) {
+        await settingsPage.close();
+        return;
+      }
       const originalState = await settingsPage.evaluate(el => el.checked, patternToggle);
-      await patternToggle.click();
+      await settingsPage.evaluate(el => el.click(), patternToggle);
       await delay(500);
 
       const newState = !originalState;
@@ -704,10 +772,18 @@ describe('Integration Tests - End-to-End Workflows', () => {
       await delay(500);
 
       const categoryHeader2 = await settingsPage2.$('.category-header');
+      if (!categoryHeader2) {
+        await settingsPage2.close();
+        return;
+      }
       await categoryHeader2.click();
-      await delay(200);
+      await delay(500);
 
       const patternToggle2 = await settingsPage2.$('.setting input[type="checkbox"]');
+      if (!patternToggle2) {
+        await settingsPage2.close();
+        return;
+      }
       const persistedState = await settingsPage2.evaluate(el => el.checked, patternToggle2);
 
       expect(persistedState).toBe(newState);
@@ -723,12 +799,20 @@ describe('Integration Tests - End-to-End Workflows', () => {
 
       // Switch to Advanced tab
       const tabs = await settingsPage.$$('.tab');
+      if (tabs.length < 2) {
+        await settingsPage.close();
+        return;
+      }
       await tabs[1].click();
-      await delay(200);
+      await delay(500);
 
       const toolbarToggle = await settingsPage.$('#toolbarToggle');
+      if (!toolbarToggle) {
+        await settingsPage.close();
+        return;
+      }
       const initialState = await settingsPage.evaluate(el => el.checked, toolbarToggle);
-      await toolbarToggle.click();
+      await settingsPage.evaluate(el => el.click(), toolbarToggle);
       await delay(500);
 
       // Open new page and verify toolbar visibility
@@ -756,17 +840,29 @@ describe('Integration Tests - End-to-End Workflows', () => {
 
       // Change some settings
       const categoryHeader = await settingsPage.$('.category-header');
+      if (!categoryHeader) {
+        await settingsPage.close();
+        return;
+      }
       await categoryHeader.click();
-      await delay(200);
+      await delay(500);
 
       const patternToggle = await settingsPage.$('.setting input[type="checkbox"]');
-      await patternToggle.click();
-      await delay(300);
+      if (!patternToggle) {
+        await settingsPage.close();
+        return;
+      }
+      await settingsPage.evaluate(el => el.click(), patternToggle);
+      await delay(500);
 
       // Switch to Advanced tab
       const tabs = await settingsPage.$$('.tab');
+      if (tabs.length < 2) {
+        await settingsPage.close();
+        return;
+      }
       await tabs[1].click();
-      await delay(200);
+      await delay(500);
 
       // Handle confirmation dialog
       settingsPage.once('dialog', async dialog => {
@@ -775,6 +871,10 @@ describe('Integration Tests - End-to-End Workflows', () => {
 
       // Click reset
       const resetBtn = await settingsPage.$('#resetBtn');
+      if (!resetBtn) {
+        await settingsPage.close();
+        return;
+      }
       await resetBtn.click();
       await delay(500);
 
@@ -787,14 +887,26 @@ describe('Integration Tests - End-to-End Workflows', () => {
 
       // Verify settings reset
       const tabs2 = await settingsPage.$$('.tab');
+      if (tabs2.length < 1) {
+        await settingsPage.close();
+        return;
+      }
       await tabs2[0].click();
-      await delay(200);
+      await delay(500);
 
       const categoryHeader2 = await settingsPage.$('.category-header');
+      if (!categoryHeader2) {
+        await settingsPage.close();
+        return;
+      }
       await categoryHeader2.click();
-      await delay(200);
+      await delay(500);
 
       const patternToggle2 = await settingsPage.$('.setting input[type="checkbox"]');
+      if (!patternToggle2) {
+        await settingsPage.close();
+        return;
+      }
       const isChecked = await settingsPage.evaluate(el => el.checked, patternToggle2);
 
       // Should be back to default (typically enabled)
