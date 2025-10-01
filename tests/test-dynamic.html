@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dynamic Content Test</title>
+</head>
+<body>
+    <h1>Dynamic Content Test Page</h1>
+    <div id="container"></div>
+    <script>
+        // Add test function for dynamic content
+        window.addContent = function(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            document.getElementById('container').appendChild(div);
+        };
+    </script>
+</body>
+</html>
