@@ -3,6 +3,93 @@
 
   // BLUR_PROFILES is loaded from profiles.js which is injected before this script
 
+  // SafeChrome wrapper to handle extension context invalidation
+  const SafeChrome = {
+    isValid() {
+      return !!(chrome.runtime && chrome.runtime.id);
+    },
+
+    storage: {
+      local: {
+        get(keys, callback) {
+          if (!SafeChrome.isValid()) {
+            console.warn('[BLUR] Context invalid, storage.local.get skipped');
+            if (callback) callback({});
+            return;
+          }
+          try {
+            chrome.storage.local.get(keys, callback);
+          } catch (error) {
+            console.warn('[BLUR] storage.local.get error:', error.message);
+            if (callback) callback({});
+          }
+        },
+        set(items, callback) {
+          if (!SafeChrome.isValid()) {
+            console.warn('[BLUR] Context invalid, storage.local.set skipped');
+            if (callback) callback();
+            return;
+          }
+          try {
+            chrome.storage.local.set(items, callback);
+          } catch (error) {
+            console.warn('[BLUR] storage.local.set error:', error.message);
+            if (callback) callback();
+          }
+        }
+      },
+      sync: {
+        get(keys, callback) {
+          if (!SafeChrome.isValid()) {
+            console.warn('[BLUR] Context invalid, storage.sync.get skipped');
+            if (callback) callback({});
+            return;
+          }
+          try {
+            chrome.storage.sync.get(keys, callback);
+          } catch (error) {
+            console.warn('[BLUR] storage.sync.get error:', error.message);
+            if (callback) callback({});
+          }
+        },
+        set(items, callback) {
+          if (!SafeChrome.isValid()) {
+            console.warn('[BLUR] Context invalid, storage.sync.set skipped');
+            if (callback) callback();
+            return;
+          }
+          try {
+            chrome.storage.sync.set(items, callback);
+          } catch (error) {
+            console.warn('[BLUR] storage.sync.set error:', error.message);
+            if (callback) callback();
+          }
+        }
+      }
+    },
+
+    runtime: {
+      sendMessage(message, callback) {
+        if (!SafeChrome.isValid()) {
+          console.warn('[BLUR] Context invalid, sendMessage skipped');
+          return;
+        }
+
+        try {
+          chrome.runtime.sendMessage(message, (response) => {
+            if (chrome.runtime.lastError) {
+              console.debug('[BLUR] Message error:', chrome.runtime.lastError.message);
+            } else if (callback) {
+              callback(response);
+            }
+          });
+        } catch (error) {
+          console.debug('[BLUR] sendMessage failed:', error.message);
+        }
+      }
+    }
+  };
+
   let settings = {};
   let manualExceptions = new Map();
   let customBlurs = new Map();
@@ -13,6 +100,30 @@
   let mutationObserver = null;
   let toolbarVisible = false; // Default to hidden
   let isProcessingBlurs = false; // Flag to prevent observer interference during blur operations
+  let isShuttingDown = false; // Flag to prevent operations during page unload
+  let processingTimeout = null; // Timeout to ensure isProcessingBlurs doesn't get stuck
+  let observerTimeout = null; // Timeout for throttling mutation observer
+  const OBSERVER_THROTTLE_MS = 250; // Throttle delay for mutation processing
+
+  // Helper functions for safe isProcessingBlurs flag management
+  function setProcessingFlag(value) {
+    isProcessingBlurs = value;
+
+    // Clear any existing timeout
+    if (processingTimeout) {
+      clearTimeout(processingTimeout);
+      processingTimeout = null;
+    }
+
+    // If setting to true, add safety timeout
+    if (value === true) {
+      processingTimeout = setTimeout(() => {
+        console.warn('[BLUR] Processing flag stuck, force clearing after 5 seconds');
+        isProcessingBlurs = false;
+        processingTimeout = null;
+      }, 5000); // 5 second safety timeout
+    }
+  }
 
   // Debounced save function
   const saveConfigForCurrentSite = debounce(() => {
@@ -306,23 +417,96 @@
     return true;
   }
 
+  // Regex safety validation to prevent ReDoS attacks
+  function isRegexSafe(patternString) {
+    // Reject patterns with excessive quantifiers or nested groups
+    const dangerousPatterns = [
+      /(\*|\+|\{[0-9,]+\}){2,}/,  // Nested quantifiers like (a+)+
+      /\(\?\=/,  // Lookaheads can cause performance issues
+      /\(\?<=/,  // Positive lookbehinds
+      /\(\?<!/,  // Negative lookbehinds
+      /\{[0-9]{4,}\}/,  // Large quantifiers like {10000}
+      /(\(.*){3,}/,  // Multiple nested groups
+      /(\[.*\*.*\].*){2,}/  // Nested character classes with quantifiers
+    ];
+
+    if (dangerousPatterns.some(p => p.test(patternString))) {
+      console.warn('[BLUR] Pattern rejected - contains dangerous constructs');
+      return false;
+    }
+
+    // Test execution time with multiple diverse inputs
+    try {
+      const regex = new RegExp(patternString);
+      const testInputs = [
+        'a'.repeat(1000),  // Simple repetition
+        'abc123'.repeat(150),  // Mixed alphanumeric
+        'x'.repeat(500) + 'y'.repeat(500),  // Different chars
+        '\u00A0\u00A1\u00A2'.repeat(300),  // Unicode characters
+        'aaaaaaaaaaaaaaaaaaaaaaaaaaaa!'.repeat(30)  // Adversarial input
+      ];
+
+      for (const testString of testInputs) {
+        const startTime = performance.now();
+        regex.test(testString);
+        const duration = performance.now() - startTime;
+
+        // Reject if takes more than 30ms on any test
+        if (duration >= 30) {
+          console.warn(`[BLUR] Pattern rejected - execution took ${duration}ms`);
+          return false;
+        }
+      }
+
+      return true;
+    } catch (e) {
+      console.error('[BLUR] Pattern validation error:', e);
+      return false;
+    }
+  }
+
   function getAllMatches(text) {
     const allMatches = [];
+    const MAX_ITERATIONS = 10000; // Safety limit for regex matching
 
     // Check patterns from BLUR_PROFILES
+    const enabledPatterns = [];
     Object.values(BLUR_PROFILES).forEach(category => {
       Object.entries(category.profiles).forEach(([patternId, pattern]) => {
         // Check if this pattern is enabled in settings
         if (settings[patternId] !== true) return;
+        enabledPatterns.push(patternId);
 
         const regex = new RegExp(pattern.pattern.source, pattern.pattern.flags);
         let match;
+        let lastIndex = -1;
+        let iterations = 0;
+
         while ((match = regex.exec(text)) !== null) {
+          // Detect infinite loop on zero-length matches
+          if (match.index === lastIndex) {
+            console.warn(`[BLUR] Pattern ${patternId} matched zero-length string, stopping`);
+            break;
+          }
+
+          // Safety check for iterations
+          if (++iterations > MAX_ITERATIONS) {
+            console.error(`[BLUR] Pattern ${patternId} exceeded max iterations`);
+            break;
+          }
+
           allMatches.push({
             type: patternId,
             text: match[0],
             index: match.index
           });
+
+          lastIndex = match.index;
+
+          // Manually advance if zero-length match
+          if (match[0].length === 0) {
+            regex.lastIndex++;
+          }
         }
       });
     });
@@ -332,18 +516,46 @@
       settings.customPatterns.forEach(customPattern => {
         if (!customPattern.enabled || !customPattern.pattern) return;
 
+        // Validate pattern safety
+        if (!isRegexSafe(customPattern.pattern)) {
+          console.error('[BLUR] Unsafe custom pattern rejected:', customPattern.pattern);
+          return;
+        }
+
         try {
           const regex = new RegExp(customPattern.pattern, 'gi');
           let match;
+          let lastIndex = -1;
+          let iterations = 0;
+
           while ((match = regex.exec(text)) !== null) {
+            // Detect infinite loop on zero-length matches
+            if (match.index === lastIndex) {
+              console.warn('[BLUR] Custom pattern matched zero-length string, stopping');
+              break;
+            }
+
+            // Safety check for iterations
+            if (++iterations > MAX_ITERATIONS) {
+              console.error('[BLUR] Custom pattern exceeded max iterations');
+              break;
+            }
+
             allMatches.push({
               type: 'custom',
               text: match[0],
               index: match.index
             });
+
+            lastIndex = match.index;
+
+            // Manually advance if zero-length match
+            if (match[0].length === 0) {
+              regex.lastIndex++;
+            }
           }
         } catch (e) {
-          console.warn('Invalid custom pattern:', customPattern.pattern);
+          console.error('[BLUR] Invalid custom pattern:', customPattern.pattern, e);
         }
       });
     }
@@ -388,7 +600,9 @@
       }
     }
 
-    console.debug(`[BLUR] Pattern matching: ${allMatches.length} initial matches → ${resolvedMatches.length} after overlap resolution`);
+    if (enabledPatterns.length === 0) {
+      console.log('[BLUR] No patterns enabled in settings!', settings);
+    }
 
     return resolvedMatches;
   }
@@ -431,7 +645,6 @@
       // Double-check: don't process if parent already contains blur elements
       const parent = textNode.parentElement;
       if (parent && parent.querySelector('.blur-item, .unblurred-item')) {
-        console.debug('[BLUR] Skipping text node - parent already contains blur elements');
         return;
       }
 
@@ -551,39 +764,65 @@
         return;
       }
 
-      mutations.forEach(mutation => {
-        if (mutation.type === 'childList') {
-          mutation.addedNodes.forEach(node => {
-            if (node.nodeType === Node.ELEMENT_NODE) {
-              // Skip toolbar and blur zones
-              if (node.classList?.contains('blur-toolbar') ||
-                  node.classList?.contains('blur-zone') ||
-                  node.closest('.blur-toolbar')) {
-                return;
-              }
-              blurSensitiveInfo(node);
-            } else if (node.nodeType === Node.TEXT_NODE) {
-              if (isValidTextNode(node) && !processedNodes.has(node)) {
-                const parent = node.parentElement;
-                if (parent) {
-                  blurSensitiveInfo(parent);
+      // Throttle processing to avoid excessive CPU usage
+      if (observerTimeout) {
+        return; // Already scheduled
+      }
+
+      observerTimeout = setTimeout(() => {
+        observerTimeout = null;
+
+        // Batch process all mutations
+        const nodesToProcess = new Set();
+
+        mutations.forEach(mutation => {
+          if (mutation.type === 'childList') {
+            mutation.addedNodes.forEach(node => {
+              if (node.nodeType === Node.ELEMENT_NODE) {
+                // Skip toolbar and blur zones
+                if (node.classList?.contains('blur-toolbar') ||
+                    node.classList?.contains('blur-zone') ||
+                    node.closest('.blur-toolbar')) {
+                  return;
+                }
+                nodesToProcess.add(node);
+              } else if (node.nodeType === Node.TEXT_NODE) {
+                if (isValidTextNode(node) && !processedNodes.has(node)) {
+                  const parent = node.parentElement;
+                  if (parent) {
+                    nodesToProcess.add(parent);
+                  }
                 }
               }
+            });
+          } else if (mutation.type === 'characterData') {
+            // Text content changed - process parent element
+            const textNode = mutation.target;
+            if (textNode.nodeType === Node.TEXT_NODE && isValidTextNode(textNode)) {
+              const parent = textNode.parentElement;
+              if (parent && !parent.closest('.blur-toolbar, .blur-zone')) {
+                nodesToProcess.add(parent);
+              }
             }
-          });
-        }
-      });
+          }
+        });
+
+        // Process batched nodes
+        nodesToProcess.forEach(node => blurSensitiveInfo(node));
+      }, OBSERVER_THROTTLE_MS);
     });
 
     mutationObserver.observe(document.body, {
       childList: true,
-      subtree: true
+      subtree: true,
+      characterData: true,
+      characterDataOldValue: false
     });
   }
 
   function removeAllBlurs() {
     // Set processing flag to prevent observer interference
-    isProcessingBlurs = true;
+    setProcessingFlag(true);
 
     try {
       const initialCount = document.querySelectorAll('.blur-item, .unblurred-item').length;
@@ -633,13 +872,13 @@
       processedNodes = new WeakSet();
     } finally {
       // Always clear the processing flag
-      isProcessingBlurs = false;
+      setProcessingFlag(false);
     }
   }
 
   function reapplyBlurs() {
     // Set processing flag for atomic operation
-    isProcessingBlurs = true;
+    setProcessingFlag(true);
     console.log('[BLUR] Starting reapply operation');
 
     try {
@@ -672,12 +911,14 @@
           console.log('[BLUR] Reapply operation completed');
         } finally {
           // Clear processing flag and re-enable observer
-          isProcessingBlurs = false;
+          setProcessingFlag(false);
 
           if (mutationObserver) {
             mutationObserver.observe(document.body, {
               childList: true,
-              subtree: true
+              subtree: true,
+              characterData: true,
+              characterDataOldValue: false
             });
           }
         }
@@ -685,13 +926,15 @@
     } catch (error) {
       console.error('[BLUR] Error during reapply operation:', error);
       // Ensure flag is cleared even on error
-      isProcessingBlurs = false;
+      setProcessingFlag(false);
 
       // Re-enable observer
       if (mutationObserver) {
         mutationObserver.observe(document.body, {
           childList: true,
-          subtree: true
+          subtree: true,
+          characterData: true,
+          characterDataOldValue: false
         });
       }
     }
@@ -748,35 +991,19 @@
   function savePowerState() {
     const globalPowerState = !blursHidden; // Convert to enabled/disabled boolean
 
-    // Check if extension context is still valid
-    if (!chrome.runtime || !chrome.runtime.id) {
-      console.warn('[BLUR] Extension context invalidated, cannot save power state');
-      return;
-    }
+    SafeChrome.storage.sync.set({ globalPowerState }, () => {
+      if (chrome.runtime.lastError) {
+        console.warn('Error saving power state:', chrome.runtime.lastError);
+      } else {
+        console.log('[BLUR] Power state saved:', globalPowerState);
 
-    if (typeof chrome !== 'undefined' && chrome.storage) {
-      try {
-        chrome.storage.sync.set({ globalPowerState }, () => {
-          if (chrome.runtime.lastError) {
-            console.warn('Error saving power state:', chrome.runtime.lastError);
-          } else {
-            console.log('[BLUR] Power state saved:', globalPowerState);
-
-            // Broadcast to other tabs via background script
-            if (chrome.runtime && chrome.runtime.id) {
-              chrome.runtime.sendMessage({
-                action: 'syncPowerState',
-                powerState: globalPowerState
-              }).catch(() => {
-                // Ignore errors if background script isn't available
-              });
-            }
-          }
+        // Broadcast to other tabs via background script
+        SafeChrome.runtime.sendMessage({
+          action: 'syncPowerState',
+          powerState: globalPowerState
         });
-      } catch (error) {
-        console.warn('[BLUR] Error in savePowerState:', error.message);
       }
-    }
+    });
   }
 
   function toggleToolbar() {
@@ -912,6 +1139,43 @@
     });
 
     updatePowerButtonState();
+
+    // Constrain toolbar within viewport on resize
+    window.addEventListener('resize', () => {
+      constrainToolbarPosition(toolbar);
+    });
+  }
+
+  function constrainToolbarPosition(toolbar) {
+    if (!toolbar || toolbar.classList.contains('hidden')) return;
+
+    const rect = toolbar.getBoundingClientRect();
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+
+    // Get current computed position
+    const style = window.getComputedStyle(toolbar);
+    let left = parseInt(style.left) || rect.left;
+    let top = parseInt(style.top) || rect.top;
+
+    // If using transform (default centered position), don't constrain
+    if (style.transform !== 'none' && style.left === 'auto') {
+      return;
+    }
+
+    // Constrain horizontal position
+    if (left < 0) {
+      toolbar.style.left = '0px';
+    } else if (left + rect.width > viewportWidth) {
+      toolbar.style.left = `${viewportWidth - rect.width}px`;
+    }
+
+    // Constrain vertical position
+    if (top < 0) {
+      toolbar.style.top = '0px';
+    } else if (top + rect.height > viewportHeight) {
+      toolbar.style.top = `${viewportHeight - rect.height}px`;
+    }
   }
 
   function updatePowerButtonState() {
@@ -920,11 +1184,6 @@
     const countElement = document.querySelector('.blur-count');
     const powerBtn = document.querySelector('.power-btn');
 
-    console.log('[BLUR] updatePowerButtonState called');
-    console.log('[BLUR] - blursHidden:', blursHidden);
-    console.log('[BLUR] - blurCount:', blurCount);
-    console.log('[BLUR] - blurredCount:', blurredCount);
-    console.log('[BLUR] - powerBtn found:', !!powerBtn);
 
     if (countElement) {
       countElement.textContent = blurCount;
@@ -932,7 +1191,6 @@
 
     // Apply power state to all blur items
     if (blursHidden) {
-      console.log('[BLUR] - Applying power OFF state to all blurs');
       document.querySelectorAll('.blur-item').forEach(el => {
         el.style.filter = 'none';
         el.classList.add('power-off');
@@ -952,7 +1210,6 @@
         }
       });
     } else {
-      console.log('[BLUR] - Applying power ON state to all blurs');
       document.querySelectorAll('.blur-item').forEach(el => {
         el.style.filter = `blur(${blurIntensity}px)`;
         el.classList.remove('power-off');
@@ -990,7 +1247,7 @@
       btn.classList.remove('active');
       document.removeEventListener('mouseover', highlightElement);
       document.removeEventListener('mouseout', removeHighlight);
-      document.removeEventListener('click', selectElement);
+      document.removeEventListener('click', selectElement, true);
       document.querySelectorAll('.blur-highlight').forEach(el => {
         el.classList.remove('blur-highlight');
       });
@@ -998,7 +1255,8 @@
       btn.classList.add('active');
       document.addEventListener('mouseover', highlightElement);
       document.addEventListener('mouseout', removeHighlight);
-      document.addEventListener('click', selectElement);
+      // Use capture phase to intercept clicks before page handlers
+      document.addEventListener('click', selectElement, true);
     }
   }
 
@@ -1016,6 +1274,7 @@
     if (!e.target.closest('.blur-toolbar')) {
       e.preventDefault();
       e.stopPropagation();
+      e.stopImmediatePropagation();
 
       const element = e.target;
       element.classList.remove('blur-highlight');
@@ -1035,17 +1294,19 @@
 
         const removeBlurHandler = function(e) {
           e.stopPropagation();
+          e.stopImmediatePropagation();
           e.preventDefault();
           const selector = generateElementSelector(this);
           customBlurs.delete(selector);
           this.classList.remove('custom-blur-element');
           this.style.filter = '';
-          this.removeEventListener('click', removeBlurHandler);
+          this.removeEventListener('click', removeBlurHandler, true);
           checkIfAllBlursRemoved();
           saveConfigForCurrentSite();
         };
 
-        element.addEventListener('click', removeBlurHandler);
+        // Use capture phase to intercept clicks before page handlers
+        element.addEventListener('click', removeBlurHandler, true);
         customBlurs.set(selector, { element, intensity: blurIntensity });
       }
 
@@ -1218,13 +1479,26 @@
       e.stopPropagation();
       zoneData.pinned = !zoneData.pinned;
       if (zoneData.pinned) {
+        // Switch to absolute (pinned to document)
+        const rect = zone.getBoundingClientRect();
         zone.style.position = 'absolute';
+        // Convert fixed position to absolute (add scroll offset)
+        zone.style.left = (rect.left + window.scrollX) + 'px';
+        zone.style.top = (rect.top + window.scrollY) + 'px';
+        // Update zoneData coordinates
+        zoneData.left = rect.left + window.scrollX;
+        zoneData.top = rect.top + window.scrollY;
         pinBtn.textContent = 'Unpin';
       } else {
+        // Switch to fixed (pinned to viewport)
         const rect = zone.getBoundingClientRect();
         zone.style.position = 'fixed';
+        // Convert absolute position to fixed (subtract scroll offset)
         zone.style.left = rect.left + 'px';
         zone.style.top = rect.top + 'px';
+        // Update zoneData coordinates
+        zoneData.left = rect.left;
+        zoneData.top = rect.top;
         pinBtn.textContent = 'Pin';
       }
       saveConfigForCurrentSite();
@@ -1294,12 +1568,8 @@
   }
 
   function serializeManualExceptions() {
-    const exceptions = [];
-    manualExceptions.forEach((action, key) => {
-      const [type, text] = key.split(':');
-      exceptions.push({ text: text.substring(type.length + 1), type, action });
-    });
-    return exceptions;
+    // Manual exceptions are no longer persisted - return empty array
+    return [];
   }
 
 
@@ -1309,80 +1579,132 @@
   }
 
   function serializeBlurZones() {
-    return blurZones.map(zone => ({
-      left: zone.left,
-      top: zone.top,
-      width: zone.width,
-      height: zone.height,
-      intensity: zone.intensity,
-      pinned: zone.pinned !== false  // Default to true (pinned)
-    }));
+    // Blur zones are no longer persisted - return empty array
+    return [];
   }
 
   function saveConfigNow() {
-    // Check if extension context is still valid
-    if (!chrome.runtime || !chrome.runtime.id) {
-      console.warn('Extension context invalidated, cannot save config');
-      return;
-    }
+    const domain = getDomain();
+    const config = {
+      manualExceptions: serializeManualExceptions(),
+      customBlurs: serializeCustomBlurs(),
+      blurZones: serializeBlurZones(),
+      toolbarVisible: toolbarVisible,
+      lastUpdated: Date.now()
+    };
 
-    try {
-      const domain = getDomain();
-      const config = {
-        manualExceptions: serializeManualExceptions(),
-        customBlurs: serializeCustomBlurs(),
-        blurZones: serializeBlurZones(),
-        toolbarVisible: toolbarVisible,
-        lastUpdated: Date.now()
-      };
+    console.log('[BLUR] Saving config for domain:', domain, config);
 
-      console.log('[BLUR] Saving config for domain:', domain, config);
+    SafeChrome.storage.local.get(['siteConfigs'], (result) => {
+      if (chrome.runtime.lastError) {
+        console.warn('Error getting storage:', chrome.runtime.lastError);
+        return;
+      }
 
-      chrome.storage.local.get(['siteConfigs'], (result) => {
-        if (chrome.runtime.lastError) {
-          console.warn('Error getting storage:', chrome.runtime.lastError);
-          return;
+      let siteConfigs = result.siteConfigs || {};
+
+      // Implement LRU eviction to prevent storage quota exceeded
+      const maxSites = 100;
+      const sites = Object.entries(siteConfigs);
+
+      if (sites.length >= maxSites) {
+        console.log('[BLUR] Site config limit reached, performing LRU eviction');
+
+        // Sort by lastUpdated timestamp (oldest first)
+        sites.sort((a, b) => (a[1].lastUpdated || 0) - (b[1].lastUpdated || 0));
+
+        // Remove oldest 20% of sites
+        const toRemove = Math.floor(maxSites * 0.2);
+        const newSiteConfigs = {};
+
+        // Keep newest 80% + current site
+        for (let i = toRemove; i < sites.length; i++) {
+          newSiteConfigs[sites[i][0]] = sites[i][1];
         }
 
-        const siteConfigs = result.siteConfigs || {};
-        siteConfigs[domain] = config;
+        siteConfigs = newSiteConfigs;
+        console.log(`[BLUR] Evicted ${toRemove} oldest site configs`);
+      }
 
-        chrome.storage.local.set({ siteConfigs }, () => {
-          if (chrome.runtime.lastError) {
-            console.warn('Error saving config:', chrome.runtime.lastError);
+      // Add current site config
+      siteConfigs[domain] = config;
+
+      SafeChrome.storage.local.set({ siteConfigs }, () => {
+        if (chrome.runtime.lastError) {
+          // Check for quota exceeded error
+          if (chrome.runtime.lastError.message && chrome.runtime.lastError.message.includes('QUOTA')) {
+            console.error('[BLUR] Storage quota exceeded! Attempting graceful recovery...');
+
+            // Strategy 1: Remove oldest 50% instead of all
+            const sortedSites = Object.entries(siteConfigs)
+              .sort((a, b) => (a[1].lastUpdated || 0) - (b[1].lastUpdated || 0));
+
+            const keepCount = Math.max(Math.floor(sortedSites.length / 2), 1);
+            const reducedConfigs = {};
+
+            // Keep newest 50% + current site
+            for (let i = sortedSites.length - keepCount; i < sortedSites.length; i++) {
+              reducedConfigs[sortedSites[i][0]] = sortedSites[i][1];
+            }
+            reducedConfigs[domain] = config;
+
+            SafeChrome.storage.local.set({ siteConfigs: reducedConfigs }, () => {
+              if (chrome.runtime.lastError && chrome.runtime.lastError.message.includes('QUOTA')) {
+                console.warn('[BLUR] Still over quota, trying minimal data strategy...');
+
+                // Strategy 2: Keep only essential data
+                const minimalConfigs = {};
+                Object.entries(reducedConfigs).forEach(([site, cfg]) => {
+                  minimalConfigs[site] = {
+                    manualExceptions: cfg.manualExceptions || [],
+                    blurZones: cfg.blurZones || [],
+                    lastUpdated: cfg.lastUpdated
+                  };
+                });
+
+                SafeChrome.storage.local.set({ siteConfigs: minimalConfigs }, () => {
+                  if (chrome.runtime.lastError && chrome.runtime.lastError.message.includes('QUOTA')) {
+                    console.error('[BLUR] CRITICAL: Unable to save, keeping only current site');
+                    // Strategy 3: Last resort - current site only
+                    SafeChrome.storage.local.set({
+                      siteConfigs: { [domain]: config },
+                      quotaWarningShown: false
+                    }, () => {
+                      console.log('[BLUR] Emergency cleanup: kept only current site');
+                    });
+                  } else {
+                    console.log(`[BLUR] Saved with minimal data: ${Object.keys(minimalConfigs).length} sites`);
+                  }
+                });
+              } else {
+                console.log(`[BLUR] Successfully reduced storage to ${Object.keys(reducedConfigs).length} sites`);
+              }
+            });
           } else {
-            console.log('Config saved for', domain);
+            console.warn('Error saving config:', chrome.runtime.lastError);
           }
-        });
+        } else {
+          console.log('Config saved for', domain);
+        }
       });
-    } catch (error) {
-      console.warn('Error in saveConfigNow:', error);
-    }
+    });
   }
 
   function loadConfigForCurrentSite(callback) {
-    // Check if extension context is still valid
-    if (!chrome.runtime || !chrome.runtime.id) {
-      console.warn('Extension context invalidated, cannot load config');
-      if (callback) callback();
-      return;
-    }
+    const domain = getDomain();
 
-    try {
-      const domain = getDomain();
+    SafeChrome.storage.local.get(['siteConfigs'], (result) => {
+      if (chrome.runtime.lastError) {
+        console.warn('Error loading config:', chrome.runtime.lastError);
+        if (callback) callback();
+        return;
+      }
 
-      chrome.storage.local.get(['siteConfigs'], (result) => {
-        if (chrome.runtime.lastError) {
-          console.warn('Error loading config:', chrome.runtime.lastError);
-          if (callback) callback();
-          return;
-        }
+      const siteConfigs = result.siteConfigs || {};
+      const config = siteConfigs[domain];
 
-        const siteConfigs = result.siteConfigs || {};
-        const config = siteConfigs[domain];
-
-        console.log('[BLUR] Loading config for domain:', domain);
-        console.log('[BLUR] Found config:', config);
+      console.log('[BLUR] Loading config for domain:', domain);
+      console.log('[BLUR] Found config:', config);
 
       if (!config) {
         console.log('[BLUR] No config found for domain:', domain);
@@ -1390,28 +1712,14 @@
         return;
       }
 
-      // Load manual exceptions
-      if (config.manualExceptions && config.manualExceptions.length > 0) {
-        config.manualExceptions.forEach(exception => {
-          const key = getExceptionKey(exception.text, exception.type);
-          manualExceptions.set(key, exception.action);
-        });
-      }
+      // Manual exceptions are no longer persisted - skip loading
+      // (They only last for the current page session)
 
       // Custom blurs are no longer persisted - skip loading
       // (They only last for the current page session)
 
-      // Load blur zones
-      if (config.blurZones && config.blurZones.length > 0) {
-        config.blurZones.forEach(zoneData => {
-          try {
-            blurZones.push(zoneData);
-            createBlurZone(zoneData);
-          } catch (e) {
-            console.warn('Failed to restore blur zone:', e);
-          }
-        });
-      }
+      // Blur zones are no longer persisted - skip loading
+      // (They only last for the current page session)
 
       // Restore toolbar visibility
       if (config.toolbarVisible !== undefined) {
@@ -1429,11 +1737,7 @@
 
       if (callback) callback();
     });
-  } catch (error) {
-    console.warn('Error loading site config:', error);
-    if (callback) callback();
   }
-}
 
 async function init() {
     injectStyles();
@@ -1444,71 +1748,85 @@ async function init() {
       console.warn('Extension context invalidated during init');
       // Still apply basic functionality without storage
       settings = getDefaultSettings();
-      updatePowerButtonState();
       blurSensitiveInfo(document.body);
       setupObserver();
       return;
     }
 
-    // Load settings from storage
-    try {
-      chrome.storage.sync.get(['patternSettings', 'globalPowerState'], (data) => {
-        if (chrome.runtime.lastError) {
-          console.warn('Error loading settings:', chrome.runtime.lastError);
-          settings = getDefaultSettings();
-          blursHidden = false;  // Default to enabled
-          blurSensitiveInfo(document.body);
-          updatePowerButtonState();
-          setupObserver();
-        } else {
-          if (data.patternSettings) {
-            settings = data.patternSettings;
-          } else {
-            settings = getDefaultSettings();
-          }
-          // Load global power state
-          blursHidden = data.globalPowerState === false; // false means disabled, true means enabled
-        }
+    // Load settings from storage using Promises for proper sequencing
+    const data = await new Promise((resolve) => {
+      SafeChrome.storage.sync.get(['patternSettings', 'globalPowerState'], resolve);
+    });
 
-        console.log('[BLUR] Loaded settings:', settings);
-        console.log('[BLUR] Global power state:', !blursHidden);
-        console.log('[BLUR] blursHidden flag:', blursHidden);
-        console.log('[BLUR] Raw storage data:', data);
-
-        loadConfigForCurrentSite(() => {
-          console.log('[BLUR] Config callback executed, about to blur and apply power state');
-          blurSensitiveInfo(document.body);
-
-          // Apply power state AFTER blurs are created (with delay to ensure async blur creation completes)
-          setTimeout(() => {
-            console.log('[BLUR] About to call updatePowerButtonState with blursHidden:', blursHidden);
-            updatePowerButtonState();
-          }, 100);
-
-          setupObserver();
-        });
-      });
-    } catch (error) {
-      console.warn('Error in init:', error);
-      // Fallback to defaults
+    if (chrome.runtime.lastError) {
+      console.warn('Error loading settings:', chrome.runtime.lastError);
       settings = getDefaultSettings();
-      blurSensitiveInfo(document.body);
-      updatePowerButtonState();
-      setupObserver();
+      blursHidden = false;
+    } else {
+      settings = data.patternSettings || getDefaultSettings();
+      // globalPowerState: true = enabled, false = disabled, undefined = enabled (default)
+      blursHidden = data.globalPowerState === false;
     }
+
+
+    // Load site config with Promise
+    await new Promise((resolve) => {
+      loadConfigForCurrentSite(resolve);
+    });
+
+    // Do initial blur scan BEFORE setting processing flag
+    blurSensitiveInfo(document.body);
+
+    // Small delay to ensure DOM mutations are complete
+    await new Promise(resolve => setTimeout(resolve, 50));
+
+    // Apply power state after all blurs are created
+    updatePowerButtonState();
+
+    // Setup observer for future mutations
+    setupObserver();
   }
 
-  // Message listener for settings updates
-  if (chrome.runtime && chrome.runtime.onMessage) {
-    chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  // Store the listener so we can remove it
+  let messageListener = null;
+
+  function setupMessageListener() {
+    // Remove old listener if it exists
+    if (messageListener && chrome.runtime && chrome.runtime.onMessage) {
+      try {
+        chrome.runtime.onMessage.removeListener(messageListener);
+      } catch (e) {
+        console.debug('[BLUR] Could not remove old listener:', e);
+      }
+    }
+
+    // Create new listener
+    messageListener = (request, sender, sendResponse) => {
+      // Check if shutting down
+      if (isShuttingDown) {
+        console.debug('[BLUR] Ignoring message during shutdown');
+        return false;
+      }
+
       // Check if extension context is still valid
-      if (!chrome.runtime || !chrome.runtime.id) {
+      if (!SafeChrome.isValid()) {
         console.warn('Extension context invalidated in message listener');
+        return false;
+      }
+
+      // Validate message structure
+      if (!request || typeof request !== 'object' || typeof request.action !== 'string') {
+        console.warn('[BLUR] Invalid message format');
         return false;
       }
 
       try {
         if (request.action === 'updateSettings') {
+          // Validate settings object
+          if (!request.settings || typeof request.settings !== 'object') {
+            console.warn('[BLUR] Invalid settings object');
+            return false;
+          }
           console.log('[BLUR] Updating settings:', request.settings);
           settings = request.settings;
           debouncedReapplyBlurs();
@@ -1537,6 +1855,11 @@ async function init() {
           sendResponse({ toolbarVisible: toolbarVisible });
           return true;
         } else if (request.action === 'powerStateChanged') {
+          // Validate powerState parameter
+          if (typeof request.powerState !== 'boolean') {
+            console.warn('[BLUR] Invalid powerState type');
+            return false;
+          }
           // Sync power state from other tabs
           const newPowerState = request.powerState;
           blursHidden = !newPowerState; // Convert enabled/disabled to hidden boolean
@@ -1603,13 +1926,42 @@ async function init() {
         console.warn('Error handling message:', error);
         return false;
       }
-    });
+    };
+
+    // Register the listener
+    if (chrome.runtime && chrome.runtime.onMessage) {
+      chrome.runtime.onMessage.addListener(messageListener);
+    }
   }
+
+  // Cleanup on page unload to prevent memory leaks
+  window.addEventListener('beforeunload', () => {
+    // Set shutdown flag to prevent new operations
+    isShuttingDown = true;
+
+    // Stop mutation observer
+    if (mutationObserver) {
+      mutationObserver.disconnect();
+    }
+
+    // Remove message listener
+    if (messageListener && chrome.runtime && chrome.runtime.onMessage) {
+      try {
+        chrome.runtime.onMessage.removeListener(messageListener);
+      } catch (e) {
+        // Extension might be invalidated
+      }
+    }
+  });
 
   // Initialize
   if (document.body) {
     init();
+    setupMessageListener();
   } else {
-    document.addEventListener('DOMContentLoaded', init);
+    document.addEventListener('DOMContentLoaded', () => {
+      init();
+      setupMessageListener();
+    });
   }
 })();

@@ -1,7 +1,13 @@
 // Simplified background script for category-based blur extension
 
+// Helper to check if extension context is valid
+function isContextValid() {
+  return !!(chrome.runtime && chrome.runtime.id);
+}
+
 // Initialize with default settings on install
 chrome.runtime.onInstalled.addListener(async (details) => {
+  if (!isContextValid()) return;
   if (details.reason === 'install') {
     // Set default pattern settings
     const defaultSettings = {
@@ -83,16 +89,26 @@ chrome.runtime.onInstalled.addListener(async (details) => {
 
 // Handle messages for power state synchronization
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (!isContextValid()) {
+    return false;
+  }
+
   if (request.action === 'syncPowerState') {
     // Broadcast power state change to all tabs
     chrome.tabs.query({}, (tabs) => {
+      if (!isContextValid()) return;
+
       tabs.forEach(tab => {
         if (tab.id !== sender.tab?.id) { // Don't send to originating tab
           chrome.tabs.sendMessage(tab.id, {
             action: 'powerStateChanged',
             powerState: request.powerState
-          }).catch(() => {
-            // Ignore errors for tabs that can't receive messages
+          }, (response) => {
+            // Check for errors in callback to avoid console warnings
+            if (chrome.runtime.lastError) {
+              // Expected for tabs that can't receive messages (e.g., chrome:// pages)
+              console.debug('Could not sync to tab:', tab.id, chrome.runtime.lastError.message);
+            }
           });
         }
       });
@@ -105,10 +121,18 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
 // Handle keyboard shortcuts
 chrome.commands.onCommand.addListener((command) => {
+  if (!isContextValid()) return;
+
   if (command === 'toggle-blurs') {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      if (!isContextValid()) return;
+
       if (tabs[0]) {
-        chrome.tabs.sendMessage(tabs[0].id, { action: 'toggleAllBlurs' });
+        chrome.tabs.sendMessage(tabs[0].id, { action: 'toggleAllBlurs' }, (response) => {
+          if (chrome.runtime.lastError) {
+            console.debug('Could not send to tab:', chrome.runtime.lastError.message);
+          }
+        });
       }
     });
   }

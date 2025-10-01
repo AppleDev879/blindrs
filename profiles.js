@@ -7,7 +7,7 @@ const BLUR_PROFILES = {
       phone: {
         id: "phone",
         name: "Phone Numbers",
-        pattern: /(?<![A-Z0-9])(\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}(?![0-9])|(?<![A-Z0-9])\d{3}[-.\s]\d{3}[-.\s]\d{4}(?![0-9])|(?<![A-Z0-9])\(\d{3}\)\s?\d{3}[-.\s]\d{4}(?![0-9])/g,
+        pattern: /\b(?:\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}\b|\b\d{3}[-.\s]\d{3}[-.\s]\d{4}\b|\b\(\d{3}\)\s?\d{3}[-.\s]\d{4}\b/g,
         defaultEnabled: true,
         examples: ["555-123-4567", "(555) 987-6543", "+1-555-222-1111"]
       },
@@ -56,7 +56,7 @@ const BLUR_PROFILES = {
       dollar: {
         id: "dollar",
         name: "Dollar Amounts",
-        pattern: /\$(?:\d{1,3}(?:,\d{3})*(?:\.\d{2})?|\d+(?:\.\d{2})?)(?!\d|,|\.)/g,
+        pattern: /\$\d{1,3}(?:,\d{3})*(?:\.\d{2})?\b|\$\d+(?:\.\d{2})?\b/g,
         defaultEnabled: true,
         examples: ["$1,234.56", "$999.99"]
       },
@@ -112,14 +112,14 @@ const BLUR_PROFILES = {
       ipAddress: {
         id: "ipAddress",
         name: "IP Addresses",
-        pattern: /(?<=^|[^0-9.])(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(?![0-9.])/g,
+        pattern: /\b(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\b/g,
         defaultEnabled: false,
         examples: ["192.168.1.1", "10.0.0.1"]
       },
       macAddress: {
         id: "macAddress",
         name: "MAC Addresses",
-        pattern: /(?<=^|[^0-9A-Fa-f:\-])(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f:\-])/g,
+        pattern: /\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b/g,
         defaultEnabled: false,
         examples: ["00:1A:2B:3C:4D:5E"]
       }
