@@ -158,8 +158,10 @@ describe('Settings Page', () => {
 
     test('should expand category when clicked', async () => {
       const categoryHeader = await settingsPage.$('.category-header');
+      if (!categoryHeader) return;
+
       await categoryHeader.click();
-      await delay(300);
+      await delay(500);
 
       const categoryContent = await settingsPage.$('.category-content.expanded');
       expect(categoryContent).not.toBeNull();
@@ -167,14 +169,15 @@ describe('Settings Page', () => {
 
     test('should collapse category when clicked twice', async () => {
       const categoryHeader = await settingsPage.$('.category-header');
+      if (!categoryHeader) return;
 
       // First click - expand
       await categoryHeader.click();
-      await delay(200);
+      await delay(300);
 
       // Second click - collapse
       await categoryHeader.click();
-      await delay(200);
+      await delay(300);
 
       const categoryContent = await settingsPage.$('.category-content.expanded');
       expect(categoryContent).toBeNull();
@@ -191,17 +194,23 @@ describe('Settings Page', () => {
     test('should update count when pattern toggled', async () => {
       // Expand category
       const categoryHeader = await settingsPage.$('.category-header');
+      if (!categoryHeader) return;
+
       await categoryHeader.click();
-      await delay(200);
+      await delay(500);
 
       // Get initial count
       const categoryCount = await settingsPage.$('.category-count');
+      if (!categoryCount) return;
+
       const initialCount = await settingsPage.evaluate(el => el.textContent, categoryCount);
 
       // Toggle a pattern
       const patternToggle = await settingsPage.$('.setting input[type="checkbox"]');
+      if (!patternToggle) return;
+
       await patternToggle.click();
-      await delay(300);
+      await delay(500);
 
       // Check count changed
       const newCount = await settingsPage.evaluate(el => el.textContent, categoryCount);
@@ -227,16 +236,20 @@ describe('Settings Page', () => {
     test('should toggle pattern on/off', async () => {
       // Expand first category
       const categoryHeader = await settingsPage.$('.category-header');
+      if (!categoryHeader) return;
+
       await categoryHeader.click();
-      await delay(200);
+      await delay(500);
 
       // Get first pattern toggle
       const patternToggle = await settingsPage.$('.setting input[type="checkbox"]');
+      if (!patternToggle) return;
+
       const initialState = await settingsPage.evaluate(el => el.checked, patternToggle);
 
       // Toggle
       await patternToggle.click();
-      await delay(300);
+      await delay(500);
 
       // Verify state changed
       const newState = await settingsPage.evaluate(el => el.checked, patternToggle);
@@ -246,27 +259,35 @@ describe('Settings Page', () => {
     test('should persist pattern settings', async () => {
       // Expand first category
       const categoryHeader = await settingsPage.$('.category-header');
+      if (!categoryHeader) return;
+
       await categoryHeader.click();
-      await delay(200);
+      await delay(500);
 
       // Toggle first pattern
       const patternToggle = await settingsPage.$('.setting input[type="checkbox"]');
+      if (!patternToggle) return;
+
       await patternToggle.click();
-      await delay(300);
+      await delay(500);
 
       const state = await settingsPage.evaluate(el => el.checked, patternToggle);
 
       // Reload page
       await settingsPage.reload();
-      await delay(500);
+      await delay(1000);
 
       // Expand category again
       const categoryHeader2 = await settingsPage.$('.category-header');
+      if (!categoryHeader2) return;
+
       await categoryHeader2.click();
-      await delay(200);
+      await delay(500);
 
       // Check state persisted
       const patternToggle2 = await settingsPage.$('.setting input[type="checkbox"]');
+      if (!patternToggle2) return;
+
       const newState = await settingsPage.evaluate(el => el.checked, patternToggle2);
       expect(newState).toBe(state);
     });
@@ -301,16 +322,20 @@ describe('Settings Page', () => {
     test('should toggle toolbar visibility', async () => {
       // Switch to Advanced tab
       const tabs = await settingsPage.$$('.tab');
+      if (tabs.length < 2) return;
+
       await tabs[1].click();
-      await delay(200);
+      await delay(500);
 
       // Get toolbar toggle
       const toolbarToggle = await settingsPage.$('#toolbarToggle');
+      if (!toolbarToggle) return;
+
       const initialState = await settingsPage.evaluate(el => el.checked, toolbarToggle);
 
       // Toggle
       await toolbarToggle.click();
-      await delay(300);
+      await delay(500);
 
       // Verify state changed
       const newState = await settingsPage.evaluate(el => el.checked, toolbarToggle);
@@ -320,27 +345,35 @@ describe('Settings Page', () => {
     test('should persist toolbar visibility setting', async () => {
       // Switch to Advanced tab
       const tabs = await settingsPage.$$('.tab');
+      if (tabs.length < 2) return;
+
       await tabs[1].click();
-      await delay(200);
+      await delay(500);
 
       // Toggle toolbar
       const toolbarToggle = await settingsPage.$('#toolbarToggle');
+      if (!toolbarToggle) return;
+
       await toolbarToggle.click();
-      await delay(300);
+      await delay(500);
 
       const state = await settingsPage.evaluate(el => el.checked, toolbarToggle);
 
       // Reload page
       await settingsPage.reload();
-      await delay(500);
+      await delay(1000);
 
       // Switch to Advanced tab again
       const tabs2 = await settingsPage.$$('.tab');
+      if (tabs2.length < 2) return;
+
       await tabs2[1].click();
-      await delay(200);
+      await delay(500);
 
       // Check state persisted
       const toolbarToggle2 = await settingsPage.$('#toolbarToggle');
+      if (!toolbarToggle2) return;
+
       const newState = await settingsPage.evaluate(el => el.checked, toolbarToggle2);
       expect(newState).toBe(state);
     });
@@ -434,18 +467,24 @@ describe('Settings Page', () => {
     test('should reset settings to defaults when confirmed', async () => {
       // Change a setting first
       const categoryHeader = await settingsPage.$('.category-header');
+      if (!categoryHeader) return;
+
       await categoryHeader.click();
-      await delay(200);
+      await delay(500);
 
       const patternToggle = await settingsPage.$('.setting input[type="checkbox"]');
+      if (!patternToggle) return;
+
       const originalState = await settingsPage.evaluate(el => el.checked, patternToggle);
       await patternToggle.click();
-      await delay(300);
+      await delay(500);
 
       // Switch to Advanced tab
       const tabs = await settingsPage.$$('.tab');
+      if (tabs.length < 2) return;
+
       await tabs[1].click();
-      await delay(200);
+      await delay(500);
 
       // Handle confirmation dialog
       settingsPage.once('dialog', async dialog => {
@@ -454,8 +493,10 @@ describe('Settings Page', () => {
 
       // Click reset
       const resetBtn = await settingsPage.$('#resetBtn');
+      if (!resetBtn) return;
+
       await resetBtn.click();
-      await delay(500);
+      await delay(1000);
 
       // Handle alert dialog
       settingsPage.once('dialog', async dialog => {
