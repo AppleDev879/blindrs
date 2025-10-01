@@ -3,7 +3,7 @@ const path = require('path');
 const fs = require('fs');
 
 const EXTENSION_PATH = path.join(__dirname, '..');
-const TEST_PAGE_PATH = `file://${path.join(__dirname, '..', 'test-all-categories.html')}`;
+const TEST_PAGE_PATH = `file://${path.join(__dirname, 'simple-test.html')}`;
 const TEST_TIMEOUT = 60000;
 
 const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));

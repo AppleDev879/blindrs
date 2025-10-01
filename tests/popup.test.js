@@ -70,12 +70,12 @@ describe('Popup UI', () => {
     });
 
     test('should show power button', async () => {
-      const powerBtn = await popupPage.$('.power-btn');
+      const powerBtn = await popupPage.$('#toggleAllBtn');
       expect(powerBtn).not.toBeNull();
     });
 
     test('should display blur count', async () => {
-      const countElement = await popupPage.$('.blur-count');
+      const countElement = await popupPage.$('#blurCountText');
       expect(countElement).not.toBeNull();
 
       const countText = await popupPage.evaluate(el => el.textContent, countElement);
@@ -83,7 +83,7 @@ describe('Popup UI', () => {
     });
 
     test('should display settings button', async () => {
-      const settingsBtn = await popupPage.$('.settings-btn');
+      const settingsBtn = await popupPage.$('#settingsBtn');
       expect(settingsBtn).not.toBeNull();
     });
 
@@ -287,7 +287,7 @@ describe('Popup UI', () => {
     });
 
     test('should toggle power state', async () => {
-      const powerBtn = await popupPage.$('.power-btn');
+      const powerBtn = await popupPage.$('#toggleAllBtn');
 
       // Get initial classes
       const initialClasses = await popupPage.evaluate(
@@ -307,15 +307,15 @@ describe('Popup UI', () => {
       expect(newClasses).not.toBe(initialClasses);
     });
 
-    test('should show ON state by default', async () => {
-      const powerBtn = await popupPage.$('.power-btn');
+    test('should show Toggle text by default', async () => {
+      const powerBtn = await popupPage.$('#toggleAllBtn');
       const text = await popupPage.evaluate(el => el.textContent, powerBtn);
 
-      expect(text).toContain('ON');
+      expect(text).toContain('Toggle');
     });
 
     test('should update text when toggled', async () => {
-      const powerBtn = await popupPage.$('.power-btn');
+      const powerBtn = await popupPage.$('#toggleAllBtn');
       const initialText = await popupPage.evaluate(el => el.textContent, powerBtn);
 
       await powerBtn.click();
@@ -342,7 +342,7 @@ describe('Popup UI', () => {
     });
 
     test('should open settings page when clicked', async () => {
-      const settingsBtn = await popupPage.$('.settings-btn');
+      const settingsBtn = await popupPage.$('#settingsBtn');
 
       // Listen for new page
       const newPagePromise = new Promise(resolve => {
