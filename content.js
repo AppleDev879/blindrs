@@ -1755,7 +1755,7 @@ async function init() {
 
     // Load settings from storage using Promises for proper sequencing
     const data = await new Promise((resolve) => {
-      SafeChrome.storage.sync.get(['patternSettings', 'globalPowerState'], resolve);
+      SafeChrome.storage.sync.get(['patternSettings', 'globalPowerState', 'toolbarEnabled'], resolve);
     });
 
     if (chrome.runtime.lastError) {
@@ -1766,6 +1766,12 @@ async function init() {
       settings = data.patternSettings || getDefaultSettings();
       // globalPowerState: true = enabled, false = disabled, undefined = enabled (default)
       blursHidden = data.globalPowerState === false;
+
+      // Apply toolbar visibility setting (default to true if not set)
+      const toolbarEnabled = data.toolbarEnabled !== false;
+      if (!toolbarEnabled) {
+        hideToolbar();
+      }
     }
 
 
@@ -1849,6 +1855,15 @@ async function init() {
           return true;
         } else if (request.action === 'hideToolbar') {
           hideToolbar();
+          sendResponse({ success: true });
+          return true;
+        } else if (request.action === 'setToolbarVisibility') {
+          // Set toolbar visibility based on setting
+          if (request.visible) {
+            showToolbar();
+          } else {
+            hideToolbar();
+          }
           sendResponse({ success: true });
           return true;
         } else if (request.action === 'getToolbarState') {

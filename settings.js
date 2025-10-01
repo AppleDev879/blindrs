@@ -176,6 +176,42 @@ function initReset() {
   }
 }
 
+// Toolbar visibility toggle
+function initToolbarToggle() {
+  const toolbarToggle = document.getElementById('toolbarToggle');
+  if (!toolbarToggle) return;
+
+  // Load current toolbar visibility setting
+  chrome.storage.sync.get(['toolbarEnabled'], (data) => {
+    // Default to true (enabled) if not set
+    const enabled = data.toolbarEnabled !== false;
+    toolbarToggle.checked = enabled;
+  });
+
+  // Save when changed
+  toolbarToggle.addEventListener('change', (e) => {
+    const enabled = e.target.checked;
+    chrome.storage.sync.set({ toolbarEnabled: enabled }, () => {
+      console.log('Toolbar visibility saved:', enabled);
+
+      // Notify all tabs to show/hide toolbar
+      chrome.tabs.query({}, (tabs) => {
+        tabs.forEach(tab => {
+          chrome.tabs.sendMessage(tab.id, {
+            action: 'setToolbarVisibility',
+            visible: enabled
+          }, (response) => {
+            // Ignore errors for tabs that can't receive messages
+            if (chrome.runtime.lastError) {
+              console.debug('Could not send to tab:', tab.id);
+            }
+          });
+        });
+      });
+    });
+  });
+}
+
 // Keyboard shortcuts
 function initKeyboardShortcuts() {
   const customizeBtn = document.getElementById('customizeShortcut');
@@ -220,6 +256,7 @@ async function init() {
   renderCategories();
   initTabs();
   initReset();
+  initToolbarToggle();
   initKeyboardShortcuts();
 
   // Expand first category by default
