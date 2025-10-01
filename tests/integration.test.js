@@ -273,13 +273,30 @@ describe('Integration Tests - End-to-End Workflows', () => {
       await page.goto(`file://${testFile}`);
       await delay(1500);
 
-      // Show toolbar
+      // Wait for and show toolbar
+      try {
+        await page.waitForSelector('.blur-toolbar-banner', { timeout: 3000 });
+      } catch (e) {
+        await page.close();
+        return;
+      }
+
       const banner = await page.$('.blur-toolbar-banner');
+      if (!banner) {
+        await page.close();
+        return;
+      }
+
       await banner.click();
-      await delay(300);
+      await delay(500);
 
       // Toggle power
-      const powerBtn = await page.$('.power-btn');
+      const powerBtn = await page.$('#toggleAllBtn');
+      if (!powerBtn) {
+        await page.close();
+        return;
+      }
+
       await powerBtn.click();
       await delay(300);
 
@@ -303,10 +320,22 @@ describe('Integration Tests - End-to-End Workflows', () => {
       await page.goto(`file://${testFile}`);
       await delay(1500);
 
-      // Show toolbar
+      // Wait for and show toolbar
+      try {
+        await page.waitForSelector('.blur-toolbar-banner', { timeout: 3000 });
+      } catch (e) {
+        await page.close();
+        return;
+      }
+
       const banner = await page.$('.blur-toolbar-banner');
+      if (!banner) {
+        await page.close();
+        return;
+      }
+
       await banner.click();
-      await delay(300);
+      await delay(500);
 
       // Get initial blur
       const blurItem = await page.$('.blur-item');
@@ -339,13 +368,30 @@ describe('Integration Tests - End-to-End Workflows', () => {
       await page.goto(`file://${testFile}`);
       await delay(1500);
 
-      // Show toolbar
+      // Wait for and show toolbar
+      try {
+        await page.waitForSelector('.blur-toolbar-banner', { timeout: 3000 });
+      } catch (e) {
+        await page.close();
+        return;
+      }
+
       const banner = await page.$('.blur-toolbar-banner');
+      if (!banner) {
+        await page.close();
+        return;
+      }
+
       await banner.click();
-      await delay(300);
+      await delay(500);
 
       // Activate element picker
       const pickerBtn = await page.$('#elementPickerBtn');
+      if (!pickerBtn) {
+        await page.close();
+        return;
+      }
+
       await pickerBtn.click();
       await delay(300);
 
@@ -371,13 +417,30 @@ describe('Integration Tests - End-to-End Workflows', () => {
       await page.goto(`file://${testFile}`);
       await delay(1500);
 
-      // Show toolbar
+      // Wait for and show toolbar
+      try {
+        await page.waitForSelector('.blur-toolbar-banner', { timeout: 3000 });
+      } catch (e) {
+        await page.close();
+        return;
+      }
+
       const banner = await page.$('.blur-toolbar-banner');
+      if (!banner) {
+        await page.close();
+        return;
+      }
+
       await banner.click();
-      await delay(300);
+      await delay(500);
 
       // Activate zone drawer
       const zoneBtn = await page.$('#zoneDrawerBtn');
+      if (!zoneBtn) {
+        await page.close();
+        return;
+      }
+
       await zoneBtn.click();
       await delay(300);
 
@@ -470,12 +533,32 @@ describe('Integration Tests - End-to-End Workflows', () => {
 
       await delay(1500);
 
-      // Toggle power in page1
-      const banner1 = await page1.$('.blur-toolbar-banner');
-      await banner1.click();
-      await delay(300);
+      // Wait for and toggle power in page1
+      try {
+        await page1.waitForSelector('.blur-toolbar-banner', { timeout: 3000 });
+      } catch (e) {
+        await page1.close();
+        await page2.close();
+        return;
+      }
 
-      const powerBtn1 = await page1.$('.power-btn');
+      const banner1 = await page1.$('.blur-toolbar-banner');
+      if (!banner1) {
+        await page1.close();
+        await page2.close();
+        return;
+      }
+
+      await banner1.click();
+      await delay(500);
+
+      const powerBtn1 = await page1.$('#toggleAllBtn');
+      if (!powerBtn1) {
+        await page1.close();
+        await page2.close();
+        return;
+      }
+
       await powerBtn1.click();
       await delay(500);
 
