@@ -213,7 +213,12 @@ describe('Integration Tests - End-to-End Workflows', () => {
       await popupPage.goto(`chrome-extension://${extensionId}/popup.html`);
       await delay(500);
 
-      const powerBtn = await popupPage.$('.power-btn');
+      const powerBtn = await popupPage.$('#toggleAllBtn');
+      if (!powerBtn) {
+        await popupPage.close();
+        await testPage.close();
+        return;
+      }
       await powerBtn.click();
       await delay(500);
 

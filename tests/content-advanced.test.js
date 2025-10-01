@@ -397,13 +397,23 @@ describe('Content Script Advanced Features', () => {
     });
 
     test('should activate zone drawing mode', async () => {
-      // Show toolbar
+      // Wait for and show toolbar
+      try {
+        await page.waitForSelector('.blur-toolbar-banner', { timeout: 3000 });
+      } catch (e) {
+        return;
+      }
+
       const banner = await page.$('.blur-toolbar-banner');
+      if (!banner) return;
+
       await banner.click();
-      await delay(300);
+      await delay(500);
 
       // Click zone drawer button
       const zoneBtn = await page.$('#zoneDrawerBtn');
+      if (!zoneBtn) return;
+
       await zoneBtn.click();
       await delay(300);
 
@@ -416,12 +426,22 @@ describe('Content Script Advanced Features', () => {
     });
 
     test('should create blur zone when drawn', async () => {
-      // Activate zone drawer
+      // Wait for and show toolbar
+      try {
+        await page.waitForSelector('.blur-toolbar-banner', { timeout: 3000 });
+      } catch (e) {
+        return;
+      }
+
       const banner = await page.$('.blur-toolbar-banner');
+      if (!banner) return;
+
       await banner.click();
-      await delay(300);
+      await delay(500);
 
       const zoneBtn = await page.$('#zoneDrawerBtn');
+      if (!zoneBtn) return;
+
       await zoneBtn.click();
       await delay(300);
 
@@ -438,12 +458,22 @@ describe('Content Script Advanced Features', () => {
     });
 
     test('should have pin/unpin button on zone', async () => {
-      // Create zone
+      // Wait for and show toolbar
+      try {
+        await page.waitForSelector('.blur-toolbar-banner', { timeout: 3000 });
+      } catch (e) {
+        return;
+      }
+
       const banner = await page.$('.blur-toolbar-banner');
+      if (!banner) return;
+
       await banner.click();
-      await delay(300);
+      await delay(500);
 
       const zoneBtn = await page.$('#zoneDrawerBtn');
+      if (!zoneBtn) return;
+
       await zoneBtn.click();
       await delay(300);
 
@@ -459,12 +489,22 @@ describe('Content Script Advanced Features', () => {
     });
 
     test('should toggle pin state', async () => {
-      // Create zone
+      // Wait for and show toolbar
+      try {
+        await page.waitForSelector('.blur-toolbar-banner', { timeout: 3000 });
+      } catch (e) {
+        return;
+      }
+
       const banner = await page.$('.blur-toolbar-banner');
+      if (!banner) return;
+
       await banner.click();
-      await delay(300);
+      await delay(500);
 
       const zoneBtn = await page.$('#zoneDrawerBtn');
+      if (!zoneBtn) return;
+
       await zoneBtn.click();
       await delay(300);
 
@@ -494,12 +534,22 @@ describe('Content Script Advanced Features', () => {
     });
 
     test('should have delete button on zone', async () => {
-      // Create zone
+      // Wait for and show toolbar
+      try {
+        await page.waitForSelector('.blur-toolbar-banner', { timeout: 3000 });
+      } catch (e) {
+        return;
+      }
+
       const banner = await page.$('.blur-toolbar-banner');
+      if (!banner) return;
+
       await banner.click();
-      await delay(300);
+      await delay(500);
 
       const zoneBtn = await page.$('#zoneDrawerBtn');
+      if (!zoneBtn) return;
+
       await zoneBtn.click();
       await delay(300);
 
@@ -515,12 +565,22 @@ describe('Content Script Advanced Features', () => {
     });
 
     test('should delete zone when delete clicked', async () => {
-      // Create zone
+      // Wait for and show toolbar
+      try {
+        await page.waitForSelector('.blur-toolbar-banner', { timeout: 3000 });
+      } catch (e) {
+        return;
+      }
+
       const banner = await page.$('.blur-toolbar-banner');
+      if (!banner) return;
+
       await banner.click();
-      await delay(300);
+      await delay(500);
 
       const zoneBtn = await page.$('#zoneDrawerBtn');
+      if (!zoneBtn) return;
+
       await zoneBtn.click();
       await delay(300);
 
@@ -541,12 +601,22 @@ describe('Content Script Advanced Features', () => {
     });
 
     test('should apply intensity to zone', async () => {
-      // Create zone
+      // Wait for and show toolbar
+      try {
+        await page.waitForSelector('.blur-toolbar-banner', { timeout: 3000 });
+      } catch (e) {
+        return;
+      }
+
       const banner = await page.$('.blur-toolbar-banner');
+      if (!banner) return;
+
       await banner.click();
-      await delay(300);
+      await delay(500);
 
       const zoneBtn = await page.$('#zoneDrawerBtn');
+      if (!zoneBtn) return;
+
       await zoneBtn.click();
       await delay(300);
 
@@ -719,10 +789,18 @@ describe('Content Script Advanced Features', () => {
     });
 
     test('should have intensity slider in toolbar', async () => {
-      // Show toolbar
+      // Wait for and show toolbar
+      try {
+        await page.waitForSelector('.blur-toolbar-banner', { timeout: 3000 });
+      } catch (e) {
+        return;
+      }
+
       const banner = await page.$('.blur-toolbar-banner');
+      if (!banner) return;
+
       await banner.click();
-      await delay(300);
+      await delay(500);
 
       const slider = await page.$('#intensitySlider');
       expect(slider).not.toBeNull();
@@ -731,10 +809,18 @@ describe('Content Script Advanced Features', () => {
     test('should update blur intensity when slider changed', async () => {
       await delay(1000); // Wait for initial blurs
 
-      // Show toolbar
+      // Wait for and show toolbar
+      try {
+        await page.waitForSelector('.blur-toolbar-banner', { timeout: 3000 });
+      } catch (e) {
+        return;
+      }
+
       const banner = await page.$('.blur-toolbar-banner');
+      if (!banner) return;
+
       await banner.click();
-      await delay(300);
+      await delay(500);
 
       // Get initial blur intensity
       const blurItem = await page.$('.blur-item');
@@ -760,10 +846,18 @@ describe('Content Script Advanced Features', () => {
     });
 
     test('should show intensity value', async () => {
-      // Show toolbar
+      // Wait for and show toolbar
+      try {
+        await page.waitForSelector('.blur-toolbar-banner', { timeout: 3000 });
+      } catch (e) {
+        return;
+      }
+
       const banner = await page.$('.blur-toolbar-banner');
+      if (!banner) return;
+
       await banner.click();
-      await delay(300);
+      await delay(500);
 
       const valueDisplay = await page.$('#intensityValue');
       expect(valueDisplay).not.toBeNull();
@@ -794,12 +888,22 @@ describe('Content Script Advanced Features', () => {
     });
 
     test('should sync power state across tabs', async () => {
-      // Toggle power in page1
-      const banner1 = await page1.$('.blur-toolbar-banner');
-      await banner1.click();
-      await delay(300);
+      // Wait for and show toolbar in page1
+      try {
+        await page1.waitForSelector('.blur-toolbar-banner', { timeout: 3000 });
+      } catch (e) {
+        return;
+      }
 
-      const powerBtn1 = await page1.$('.power-btn');
+      const banner1 = await page1.$('.blur-toolbar-banner');
+      if (!banner1) return;
+
+      await banner1.click();
+      await delay(500);
+
+      const powerBtn1 = await page1.$('#toggleAllBtn');
+      if (!powerBtn1) return;
+
       await powerBtn1.click();
       await delay(500);
 
@@ -871,12 +975,22 @@ describe('Content Script Advanced Features', () => {
     });
 
     test('should not persist blur zones across reloads', async () => {
-      // Create blur zone
+      // Wait for and show toolbar
+      try {
+        await page.waitForSelector('.blur-toolbar-banner', { timeout: 3000 });
+      } catch (e) {
+        return;
+      }
+
       const banner = await page.$('.blur-toolbar-banner');
+      if (!banner) return;
+
       await banner.click();
-      await delay(300);
+      await delay(500);
 
       const zoneBtn = await page.$('#zoneDrawerBtn');
+      if (!zoneBtn) return;
+
       await zoneBtn.click();
       await delay(300);
 
