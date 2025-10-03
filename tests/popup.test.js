@@ -306,29 +306,6 @@ describe('Popup UI', () => {
       }
     });
 
-    test.skip('should toggle power state', async () => {
-      // This test requires an active tab with content script
-      // Skip for now as popup tests run in isolation
-      const powerBtn = await popupPage.$('#toggleAllBtn');
-
-      // Get initial classes
-      const initialClasses = await popupPage.evaluate(
-        el => el.className,
-        powerBtn
-      );
-
-      // Click power button
-      await powerBtn.click();
-      await delay(300);
-
-      // Verify classes changed
-      const newClasses = await popupPage.evaluate(
-        el => el.className,
-        powerBtn
-      );
-      expect(newClasses).not.toBe(initialClasses);
-    });
-
     test('should show Disable or Enable text by default', async () => {
       const powerBtn = await popupPage.$('#toggleAllBtn');
       const text = await popupPage.evaluate(el => el.textContent, powerBtn);
@@ -336,24 +313,6 @@ describe('Popup UI', () => {
       expect(text).toMatch(/Disable|Enable/);
     });
 
-    test.skip('should update text when toggled', async () => {
-      // This test requires an active tab with content script
-      // Skip for now as popup tests run in isolation
-      const powerBtn = await popupPage.$('#toggleAllBtn');
-      const initialText = await popupPage.evaluate(el => el.textContent, powerBtn);
-
-      await powerBtn.click();
-      await delay(500);
-
-      const newText = await popupPage.evaluate(el => el.textContent, powerBtn);
-
-      // Text should change between "Disable Blurs" and "Enable Blurs"
-      if (initialText.includes('Disable')) {
-        expect(newText).toContain('Enable');
-      } else {
-        expect(newText).toContain('Disable');
-      }
-    });
   });
 
   describe('Settings Button', () => {

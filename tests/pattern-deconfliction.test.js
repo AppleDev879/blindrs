@@ -179,42 +179,7 @@ describe('Pattern Deconfliction Tests', () => {
       );
     });
 
-    test.skip('IP addresses should not match other decimal patterns', () => {
-      const validIP = '192.168.1.1';
-      assertPatternMatches(validIP,
-        ['ipAddress'],
-        ['url', 'bankAccount']
-      );
 
-      // Invalid IPs should not match IP pattern
-      const invalidIPs = [
-        '256.1.1.1',    // Out of range
-        '1.2.3',        // Incomplete
-        '1.2.3.4.5'     // Too many octets
-      ];
-
-      invalidIPs.forEach(ip => {
-        assertPatternMatches(ip,
-          [],
-          ['ipAddress']
-        );
-      });
-    });
-
-    test.skip('MAC addresses should not conflict with other hex patterns', () => {
-      const validMAC = '00:11:22:33:44:55';
-      assertPatternMatches(validMAC,
-        ['macAddress'],
-        ['uuid', 'bitcoin']
-      );
-
-      // Too-long MAC should not match
-      const tooLongMAC = '00:11:22:33:44:55:66';
-      assertPatternMatches(tooLongMAC,
-        [],
-        ['macAddress']
-      );
-    });
 
     test('UUID should not conflict with other hex patterns', () => {
       const uuid = '550e8400-e29b-41d4-a716-446655440000';
@@ -288,22 +253,6 @@ describe('Pattern Deconfliction Tests', () => {
       });
     });
 
-    test.skip('code variables and selectors should not match dollar pattern', () => {
-      const codePatterns = [
-        '$variable',
-        "$('#element')",
-        '$scope',
-        '$ 100',  // Space after dollar
-        '$1,00'   // Wrong comma placement
-      ];
-
-      codePatterns.forEach(code => {
-        assertPatternMatches(code,
-          [],
-          ['dollar']
-        );
-      });
-    });
 
     test('email addresses should not conflict with other @ patterns', () => {
       const validEmails = [
