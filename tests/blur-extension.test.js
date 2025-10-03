@@ -714,18 +714,5 @@ describe('Phone Blur Extension', () => {
       // (test-basic.html has 5 items but not all may match patterns)
       expect(blurs.length).toBeGreaterThanOrEqual(4);
     });
-
-
-
-
-
-
-
-
-
-
-
-
-
   });
 });

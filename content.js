@@ -103,7 +103,7 @@
   let isShuttingDown = false; // Flag to prevent operations during page unload
   let processingTimeout = null; // Timeout to ensure isProcessingBlurs doesn't get stuck
   let observerTimeout = null; // Timeout for throttling mutation observer
-  const OBSERVER_THROTTLE_MS = 250; // Throttle delay for mutation processing
+  const OBSERVER_THROTTLE_MS = 50; // Throttle delay for mutation processing (reduced from 250ms for better dynamic content handling)
 
   // Helper functions for safe isProcessingBlurs flag management
   function setProcessingFlag(value) {
