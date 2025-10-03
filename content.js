@@ -1109,7 +1109,7 @@
     // Create banner
     const banner = document.createElement('div');
     banner.className = 'blur-banner';
-    banner.textContent = 'Blur Toolbar';
+    banner.textContent = '💧';
     banner.title = 'Click to show/hide toolbar';
     document.body.appendChild(banner);
 
