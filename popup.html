@@ -229,6 +229,180 @@
     ::-webkit-scrollbar-thumb:hover {
       background: #555;
     }
+
+    /* Custom Patterns Section */
+    .custom-patterns-section {
+      background: white;
+      border-bottom: 1px solid #e0e0e0;
+    }
+
+    .custom-patterns-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 15px;
+      background: #fafafa;
+      cursor: pointer;
+      user-select: none;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .custom-patterns-header:hover {
+      background: #f0f0f0;
+    }
+
+    .custom-patterns-content {
+      max-height: 300px;
+      overflow: hidden;
+      transition: max-height 0.3s ease;
+      padding: 10px 15px;
+    }
+
+    .custom-patterns-content.collapsed {
+      max-height: 0;
+      padding: 0 15px;
+    }
+
+    .custom-pattern-input {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+
+    .custom-pattern-input input[type="text"] {
+      padding: 6px 8px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 12px;
+      font-family: monospace;
+    }
+
+    .custom-pattern-input input[type="text"]:first-child {
+      flex: 1;
+    }
+
+    .custom-pattern-input input[type="text"]:nth-child(2) {
+      flex: 2;
+    }
+
+    .add-btn {
+      width: 32px;
+      padding: 0;
+      border: 1px solid #667eea;
+      border-radius: 4px;
+      background: #667eea;
+      color: white;
+      font-size: 18px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .add-btn:hover {
+      background: #5568d3;
+    }
+
+    .validation-message {
+      font-size: 11px;
+      margin-bottom: 8px;
+      min-height: 16px;
+    }
+
+    .validation-message.success {
+      color: #28a745;
+    }
+
+    .validation-message.error {
+      color: #dc3545;
+    }
+
+    .custom-patterns-list {
+      margin: 8px 0;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+
+    .custom-pattern-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 8px;
+      background: #f8f8f8;
+      border-radius: 4px;
+      margin-bottom: 4px;
+      font-size: 12px;
+    }
+
+    .custom-pattern-item label {
+      display: flex;
+      align-items: center;
+      flex: 1;
+      cursor: pointer;
+    }
+
+    .custom-pattern-item input[type="checkbox"] {
+      margin-right: 6px;
+    }
+
+    .custom-pattern-info {
+      flex: 1;
+    }
+
+    .custom-pattern-name {
+      font-weight: 500;
+      color: #333;
+    }
+
+    .custom-pattern-regex {
+      font-family: monospace;
+      color: #666;
+      font-size: 11px;
+      margin-left: 6px;
+    }
+
+    .delete-btn {
+      padding: 2px 8px;
+      border: 1px solid #dc3545;
+      border-radius: 3px;
+      background: white;
+      color: #dc3545;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .delete-btn:hover {
+      background: #dc3545;
+      color: white;
+    }
+
+    .custom-patterns-help {
+      margin-top: 8px;
+      font-size: 11px;
+      color: #666;
+    }
+
+    .custom-patterns-help details {
+      cursor: pointer;
+    }
+
+    .custom-patterns-help summary {
+      padding: 4px 0;
+      user-select: none;
+    }
+
+    .custom-patterns-help ul {
+      margin: 4px 0;
+      padding-left: 20px;
+    }
+
+    .custom-patterns-help code {
+      background: #f0f0f0;
+      padding: 2px 4px;
+      border-radius: 2px;
+      font-family: monospace;
+      font-size: 10px;
+    }
   </style>
 </head>
 <body>
@@ -249,6 +423,36 @@
 
   <div id="categoriesContainer" class="categories-container">
     <!-- Categories will be dynamically added here -->
+  </div>
+
+  <div class="custom-patterns-section">
+    <div class="custom-patterns-header">
+      <span>✨ Custom Patterns</span>
+      <button id="toggleCustomBtn" class="expand-btn">▼</button>
+    </div>
+    <div id="customPatternsContainer" class="custom-patterns-content collapsed">
+      <div class="custom-pattern-input">
+        <input type="text" id="customPatternName" placeholder="Name (e.g., Project IDs)" />
+        <input type="text" id="customPatternRegex" placeholder="Regex (e.g., \bPROJ-\d+)" />
+        <button id="addCustomBtn" class="add-btn">+</button>
+      </div>
+      <div id="validationMessage" class="validation-message"></div>
+      <div id="customPatternsList" class="custom-patterns-list">
+        <!-- Custom patterns will be listed here -->
+      </div>
+      <div class="custom-patterns-help">
+        <details>
+          <summary>ℹ️ Help & Risks</summary>
+          <p><strong>Regex Examples:</strong></p>
+          <ul>
+            <li><code>\bPROJ-\d+</code> - Match PROJ-123, PROJ-456</li>
+            <li><code>#\d{4,6}</code> - Match #1234, #12345, #123456</li>
+            <li><code>\b[A-Z]{3}-\d{3}\b</code> - Match ABC-123</li>
+          </ul>
+          <p><strong>⚠️ Risks:</strong> Malformed regex can slow down page or blur unintended content. Patterns are tested for safety automatically.</p>
+        </details>
+      </div>
+    </div>
   </div>
 
   <div class="footer">

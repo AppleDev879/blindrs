@@ -315,5 +315,202 @@ chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
   }
 });
 
+// Custom Patterns functionality
+let customPatterns = [];
+
+function loadCustomPatterns() {
+  chrome.storage.sync.get(['customPatterns'], (data) => {
+    customPatterns = data.customPatterns || [];
+    renderCustomPatterns();
+  });
+}
+
+function saveCustomPatterns() {
+  chrome.storage.sync.set({ customPatterns }, () => {
+    // Notify content scripts to reload patterns
+    chrome.tabs.query({}, (tabs) => {
+      tabs.forEach(tab => {
+        chrome.tabs.sendMessage(tab.id, {
+          action: 'updateSettings',
+          settings: { ...currentSettings, customPatterns }
+        }).catch(() => {});
+      });
+    });
+  });
+}
+
+function renderCustomPatterns() {
+  const listContainer = document.getElementById('customPatternsList');
+  listContainer.innerHTML = '';
+
+  if (customPatterns.length === 0) {
+    listContainer.innerHTML = '<div style="text-align: center; color: #999; font-size: 11px; padding: 8px 0;">No custom patterns yet</div>';
+    return;
+  }
+
+  customPatterns.forEach((pattern, index) => {
+    const item = document.createElement('div');
+    item.className = 'custom-pattern-item';
+
+    const label = document.createElement('label');
+
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = pattern.enabled;
+    checkbox.addEventListener('change', () => {
+      customPatterns[index].enabled = checkbox.checked;
+      saveCustomPatterns();
+    });
+
+    const info = document.createElement('div');
+    info.className = 'custom-pattern-info';
+
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'custom-pattern-name';
+    nameSpan.textContent = pattern.name;
+
+    const regexSpan = document.createElement('span');
+    regexSpan.className = 'custom-pattern-regex';
+    regexSpan.textContent = pattern.pattern;
+
+    info.appendChild(nameSpan);
+    info.appendChild(regexSpan);
+
+    label.appendChild(checkbox);
+    label.appendChild(info);
+
+    const deleteBtn = document.createElement('button');
+    deleteBtn.className = 'delete-btn';
+    deleteBtn.textContent = '×';
+    deleteBtn.addEventListener('click', () => {
+      customPatterns.splice(index, 1);
+      saveCustomPatterns();
+      renderCustomPatterns();
+    });
+
+    item.appendChild(label);
+    item.appendChild(deleteBtn);
+    listContainer.appendChild(item);
+  });
+}
+
+// Regex safety validation (simplified version from content.js)
+function isRegexSafe(patternString) {
+  const dangerousPatterns = [
+    /(\*|\+|\{[0-9,]+\}){2,}/,  // Nested quantifiers
+    /\(\?\=/,  // Lookaheads
+    /\(\?<=/,  // Positive lookbehinds
+    /\(\?<!/,  // Negative lookbehinds
+    /\{[0-9]{4,}\}/,  // Large quantifiers
+    /(\(.*){3,}/,  // Multiple nested groups
+  ];
+
+  if (dangerousPatterns.some(p => p.test(patternString))) {
+    return { valid: false, reason: 'Contains dangerous pattern constructs' };
+  }
+
+  // Try to compile the regex
+  try {
+    new RegExp(patternString);
+    return { valid: true };
+  } catch (e) {
+    return { valid: false, reason: e.message };
+  }
+}
+
+function showValidation(message, isError) {
+  const validationEl = document.getElementById('validationMessage');
+  validationEl.textContent = message;
+  validationEl.className = isError ? 'validation-message error' : 'validation-message success';
+
+  if (!isError) {
+    setTimeout(() => {
+      validationEl.textContent = '';
+      validationEl.className = 'validation-message';
+    }, 3000);
+  }
+}
+
+function addCustomPattern() {
+  const nameInput = document.getElementById('customPatternName');
+  const regexInput = document.getElementById('customPatternRegex');
+
+  const name = nameInput.value.trim();
+  const pattern = regexInput.value.trim();
+
+  if (!name) {
+    showValidation('Please enter a name', true);
+    return;
+  }
+
+  if (!pattern) {
+    showValidation('Please enter a regex pattern', true);
+    return;
+  }
+
+  // Validate regex
+  const validation = isRegexSafe(pattern);
+  if (!validation.valid) {
+    showValidation(`Invalid pattern: ${validation.reason}`, true);
+    return;
+  }
+
+  // Add to list
+  customPatterns.push({ name, pattern, enabled: true });
+  saveCustomPatterns();
+  renderCustomPatterns();
+
+  // Clear inputs
+  nameInput.value = '';
+  regexInput.value = '';
+
+  showValidation('✓ Pattern added successfully', false);
+}
+
+// Initialize custom patterns section
+function initCustomPatterns() {
+  const toggleBtn = document.getElementById('toggleCustomBtn');
+  const container = document.getElementById('customPatternsContainer');
+  const header = document.querySelector('.custom-patterns-header');
+
+  // Toggle expand/collapse
+  const toggleCollapse = () => {
+    const isCollapsed = container.classList.contains('collapsed');
+    if (isCollapsed) {
+      container.classList.remove('collapsed');
+      toggleBtn.textContent = '▲';
+    } else {
+      container.classList.add('collapsed');
+      toggleBtn.textContent = '▼';
+    }
+  };
+
+  header.addEventListener('click', toggleCollapse);
+  toggleBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleCollapse();
+  });
+
+  // Add pattern button
+  const addBtn = document.getElementById('addCustomBtn');
+  addBtn.addEventListener('click', addCustomPattern);
+
+  // Enter key to add
+  const nameInput = document.getElementById('customPatternName');
+  const regexInput = document.getElementById('customPatternRegex');
+
+  nameInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') regexInput.focus();
+  });
+
+  regexInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') addCustomPattern();
+  });
+
+  // Load and render patterns
+  loadCustomPatterns();
+}
+
 // Initialize on load
 init();
+initCustomPatterns();
