@@ -103,10 +103,12 @@
   let isShuttingDown = false; // Flag to prevent operations during page unload
   let processingTimeout = null; // Timeout to ensure isProcessingBlurs doesn't get stuck
   let observerTimeout = null; // Timeout for throttling mutation observer
+  let pendingMutations = []; // Queue for mutations received while processing
   const OBSERVER_THROTTLE_MS = 50; // Throttle delay for mutation processing (reduced from 250ms for better dynamic content handling)
 
   // Helper functions for safe isProcessingBlurs flag management
   function setProcessingFlag(value) {
+    const wasProcessing = isProcessingBlurs;
     isProcessingBlurs = value;
 
     // Clear any existing timeout
@@ -121,7 +123,54 @@
         console.warn('[BLUR] Processing flag stuck, force clearing after 5 seconds');
         isProcessingBlurs = false;
         processingTimeout = null;
+        processPendingMutations();
       }, 5000); // 5 second safety timeout
+    } else if (wasProcessing && !value) {
+      // Flag was just cleared - process any queued mutations
+      processPendingMutations();
+    }
+  }
+
+  // Process any mutations that were queued during processing
+  function processPendingMutations() {
+    if (pendingMutations.length > 0 && !observerTimeout) {
+      const toProcess = pendingMutations.slice();
+      pendingMutations = [];
+
+      // Process immediately
+      const nodesToProcess = new Set();
+
+      toProcess.forEach(mutation => {
+        if (mutation.type === 'childList') {
+          mutation.addedNodes.forEach(node => {
+            if (node.nodeType === Node.ELEMENT_NODE) {
+              if (node.classList?.contains('blur-toolbar') ||
+                  node.classList?.contains('blur-zone') ||
+                  node.closest('.blur-toolbar')) {
+                return;
+              }
+              nodesToProcess.add(node);
+            } else if (node.nodeType === Node.TEXT_NODE) {
+              if (isValidTextNode(node) && !processedNodes.has(node)) {
+                const parent = node.parentElement;
+                if (parent) {
+                  nodesToProcess.add(parent);
+                }
+              }
+            }
+          });
+        } else if (mutation.type === 'characterData') {
+          const textNode = mutation.target;
+          if (textNode.nodeType === Node.TEXT_NODE && isValidTextNode(textNode)) {
+            const parent = textNode.parentElement;
+            if (parent && !parent.closest('.blur-toolbar, .blur-zone')) {
+              nodesToProcess.add(parent);
+            }
+          }
+        }
+      });
+
+      nodesToProcess.forEach(node => blurSensitiveInfo(node, true));
     }
   }
 
@@ -607,11 +656,14 @@
     return resolvedMatches;
   }
 
-  function blurSensitiveInfo(rootNode) {
+  function blurSensitiveInfo(rootNode, skipFlagCheck = false) {
     if (!rootNode) return;
 
     // Skip if we're currently processing blurs to prevent duplication
-    if (isProcessingBlurs) return;
+    // Unless skipFlagCheck is true (called from observer which manages the flag)
+    if (!skipFlagCheck && isProcessingBlurs) {
+      return;
+    }
 
     const walker = document.createTreeWalker(
       rootNode,
@@ -759,23 +811,37 @@
     }
 
     mutationObserver = new MutationObserver((mutations) => {
-      // Skip processing if we're currently manipulating blur elements to prevent duplication
+      // Always queue mutations for batched processing
+      pendingMutations.push(...mutations);
+
+      // Queue mutations if we're currently processing blurs
       if (isProcessingBlurs) {
         return;
       }
 
       // Throttle processing to avoid excessive CPU usage
       if (observerTimeout) {
-        return; // Already scheduled
+        // Mutations already queued, will be processed when timeout fires
+        return;
       }
 
       observerTimeout = setTimeout(() => {
         observerTimeout = null;
 
+        // Check again if processing in case it changed
+        if (isProcessingBlurs) {
+          // Will be processed when flag clears
+          return;
+        }
+
+        // Process all queued mutations
+        const allMutations = pendingMutations.slice();
+        pendingMutations = [];
+
         // Batch process all mutations
         const nodesToProcess = new Set();
 
-        mutations.forEach(mutation => {
+        allMutations.forEach(mutation => {
           if (mutation.type === 'childList') {
             mutation.addedNodes.forEach(node => {
               if (node.nodeType === Node.ELEMENT_NODE) {
@@ -808,7 +874,9 @@
         });
 
         // Process batched nodes
-        nodesToProcess.forEach(node => blurSensitiveInfo(node));
+        nodesToProcess.forEach(node => {
+          blurSensitiveInfo(node, true); // Skip flag check - observer manages the flag
+        });
       }, OBSERVER_THROTTLE_MS);
     });
 
