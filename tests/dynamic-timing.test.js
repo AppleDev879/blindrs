@@ -41,14 +41,6 @@ describe('Dynamic Content Timing Tests', () => {
 
     page = await browser.newPage();
 
-    // Listen to console logs from the page
-    page.on('console', msg => {
-      const text = msg.text();
-      if (text.includes('[BLUR')) {
-        console.log('PAGE:', text);
-      }
-    });
-
     // Navigate to test HTML file so content script gets injected
     const testPagePath = `file://${path.join(__dirname, 'test-dynamic-timing.html')}`;
     await page.goto(testPagePath, { waitUntil: 'domcontentloaded' });
