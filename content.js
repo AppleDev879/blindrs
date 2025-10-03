@@ -1823,7 +1823,7 @@ async function init() {
 
     // Load settings from storage using Promises for proper sequencing
     const data = await new Promise((resolve) => {
-      SafeChrome.storage.sync.get(['patternSettings', 'globalPowerState', 'toolbarEnabled'], resolve);
+      SafeChrome.storage.sync.get(['patternSettings', 'globalPowerState', 'toolbarEnabled', 'customPatterns'], resolve);
     });
 
     if (chrome.runtime.lastError) {
@@ -1832,6 +1832,8 @@ async function init() {
       blursHidden = false;
     } else {
       settings = data.patternSettings || getDefaultSettings();
+      // Add custom patterns to settings
+      settings.customPatterns = data.customPatterns || [];
       // globalPowerState: true = enabled, false = disabled, undefined = enabled (default)
       blursHidden = data.globalPowerState === false;
 

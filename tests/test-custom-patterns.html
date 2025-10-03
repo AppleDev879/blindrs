@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Custom Pattern Test Page</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      line-height: 1.6;
+    }
+    .section {
+      margin: 20px 0;
+      padding: 15px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+    h2 {
+      color: #333;
+      margin-top: 0;
+    }
+  </style>
+</head>
+<body>
+  <h1>Custom Pattern Test Page</h1>
+
+  <div class="section">
+    <h2>Project IDs</h2>
+    <p id="proj1">Working on PROJ-123 and PROJ-456 today.</p>
+    <p id="proj2">PROJ-789 is blocked by PROJ-1000.</p>
+    <p id="proj3">See PROJ-999 for details.</p>
+  </div>
+
+  <div class="section">
+    <h2>Ticket Numbers</h2>
+    <p id="ticket1">Please review ticket #1234 and #5678.</p>
+    <p id="ticket2">Closed: #9999, #12345, #123456</p>
+    <p id="ticket3">Open: #4567</p>
+  </div>
+
+  <div class="section">
+    <h2>Employee IDs</h2>
+    <p id="emp1">Contact EMP-A1234 or EMP-B5678 for access.</p>
+    <p id="emp2">EMP-C9999 approved the request.</p>
+  </div>
+
+  <div class="section">
+    <h2>Internal Codes</h2>
+    <p id="code1">Use codes ABC-123, DEF-456, and GHI-789.</p>
+    <p id="code2">XYZ-999 is deprecated.</p>
+  </div>
+
+  <div class="section">
+    <h2>Mixed Content</h2>
+    <p id="mixed1">PROJ-111 needs ticket #2222 and EMP-C3333.</p>
+    <p id="mixed2">Employee EMP-D4444 working on PROJ-555 for ticket #6666.</p>
+  </div>
+
+  <div class="section">
+    <h2>Edge Cases</h2>
+    <p id="edge1">Not a match: PROJ- or PROJ-ABC or #123</p>
+    <p id="edge2">Should match: PROJ-1 and #1234</p>
+    <p id="edge3">Boundary test: xPROJ-123x vs PROJ-123.</p>
+  </div>
+
+  <div id="dynamic-container">
+    <!-- Content will be added dynamically -->
+  </div>
+</body>
+</html>

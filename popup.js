@@ -397,7 +397,9 @@ function renderCustomPatterns() {
 // Regex safety validation (simplified version from content.js)
 function isRegexSafe(patternString) {
   const dangerousPatterns = [
-    /(\*|\+|\{[0-9,]+\}){2,}/,  // Nested quantifiers
+    /(\*|\+|\{[0-9,]+\}){2,}/,  // Consecutive quantifiers
+    /\)\s*[*+]/,  // Nested quantifiers like (a+)+ or (x*)*
+    /\}\s*[*+]/,  // Nested quantifiers like (a{2})+
     /\(\?\=/,  // Lookaheads
     /\(\?<=/,  // Positive lookbehinds
     /\(\?<!/,  // Negative lookbehinds
