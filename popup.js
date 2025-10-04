@@ -250,6 +250,9 @@ document.getElementById('toggleToolbarBtn').addEventListener('click', () => {
   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
     if (tabs[0]) {
       chrome.tabs.sendMessage(tabs[0].id, { action: 'toggleToolbar' }, (response) => {
+        if (chrome.runtime.lastError) {
+          return;
+        }
         if (response && response.toolbarVisible !== undefined) {
           const btn = document.getElementById('toggleToolbarBtn');
           btn.textContent = response.toolbarVisible ? '🔧 Hide Toolbar' : '🔧 Show Toolbar';
@@ -265,6 +268,9 @@ document.getElementById('toggleAllBtn').addEventListener('click', () => {
     if (tabs[0]) {
       // First get the current power state
       chrome.tabs.sendMessage(tabs[0].id, { action: 'getPowerState' }, (response) => {
+        if (chrome.runtime.lastError) {
+          return;
+        }
         if (response && response.powerState !== undefined) {
           const currentPowerState = response.powerState;
           const newPowerState = !currentPowerState;
@@ -292,6 +298,10 @@ chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
   if (tabs[0]) {
     // Get blur count
     chrome.tabs.sendMessage(tabs[0].id, { action: 'getBlurCount' }, (response) => {
+      if (chrome.runtime.lastError) {
+        // Content script not loaded (e.g., chrome:// pages)
+        return;
+      }
       if (response && response.count !== undefined) {
         document.getElementById('blurCountText').textContent = `${response.count} items blurred on this page`;
       }
@@ -299,6 +309,9 @@ chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
 
     // Get toolbar state
     chrome.tabs.sendMessage(tabs[0].id, { action: 'getToolbarState' }, (response) => {
+      if (chrome.runtime.lastError) {
+        return;
+      }
       if (response && response.toolbarVisible !== undefined) {
         const btn = document.getElementById('toggleToolbarBtn');
         btn.textContent = response.toolbarVisible ? '🔧 Hide Toolbar' : '🔧 Show Toolbar';
@@ -307,6 +320,9 @@ chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
 
     // Get power state
     chrome.tabs.sendMessage(tabs[0].id, { action: 'getPowerState' }, (response) => {
+      if (chrome.runtime.lastError) {
+        return;
+      }
       if (response && response.powerState !== undefined) {
         updatePowerButton(response.powerState);
       }
@@ -521,5 +537,9 @@ document.getElementById('coffeeBtn').addEventListener('click', () => {
 });
 
 // Initialize on load
-init();
-initCustomPatterns();
+try {
+  init();
+  initCustomPatterns();
+} catch (error) {
+  console.error('[Popup] Initialization error:', error);
+}
