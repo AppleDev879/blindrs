@@ -1345,6 +1345,7 @@
       e.preventDefault();
       e.stopPropagation();
       e.stopImmediatePropagation();
+      return false;
     }
   }
 
@@ -1357,6 +1358,10 @@
       document.removeEventListener('click', selectElement, true);
       document.removeEventListener('mousedown', preventClick, true);
       document.removeEventListener('mouseup', preventClick, true);
+      document.removeEventListener('pointerdown', preventClick, true);
+      document.removeEventListener('pointerup', preventClick, true);
+      document.removeEventListener('touchstart', preventClick, true);
+      document.removeEventListener('touchend', preventClick, true);
       document.querySelectorAll('.blur-highlight').forEach(el => {
         el.classList.remove('blur-highlight');
       });
@@ -1364,9 +1369,13 @@
       btn.classList.add('active');
       document.addEventListener('mouseover', highlightElement);
       document.addEventListener('mouseout', removeHighlight);
-      // Prevent all mouse events in capture phase to block clicks completely
+      // Prevent ALL interaction events in capture phase to completely block clicks/navigation
       document.addEventListener('mousedown', preventClick, true);
       document.addEventListener('mouseup', preventClick, true);
+      document.addEventListener('pointerdown', preventClick, true);
+      document.addEventListener('pointerup', preventClick, true);
+      document.addEventListener('touchstart', preventClick, true);
+      document.addEventListener('touchend', preventClick, true);
       document.addEventListener('click', selectElement, true);
     }
   }
@@ -1688,13 +1697,27 @@
 
 
   function serializeCustomBlurs() {
-    // Custom blurs are no longer persisted - return empty array
-    return [];
+    // Serialize custom blurs for persistence
+    const serialized = [];
+    customBlurs.forEach((data, selector) => {
+      serialized.push({
+        selector: selector,
+        intensity: data.intensity
+      });
+    });
+    return serialized;
   }
 
   function serializeBlurZones() {
-    // Blur zones are no longer persisted - return empty array
-    return [];
+    // Serialize blur zones for persistence
+    return blurZones.map(zone => ({
+      left: zone.left,
+      top: zone.top,
+      width: zone.width,
+      height: zone.height,
+      intensity: zone.intensity,
+      pinned: zone.pinned
+    }));
   }
 
   function saveConfigNow() {
@@ -1829,11 +1852,42 @@
       // Manual exceptions are no longer persisted - skip loading
       // (They only last for the current page session)
 
-      // Custom blurs are no longer persisted - skip loading
-      // (They only last for the current page session)
+      // Restore custom blurs
+      if (config.customBlurs && config.customBlurs.length > 0) {
+        console.log('[BLUR] Restoring custom blurs:', config.customBlurs);
+        config.customBlurs.forEach(blur => {
+          const element = document.querySelector(blur.selector);
+          if (element) {
+            element.classList.add('custom-blur-element');
+            element.style.filter = `blur(${blur.intensity}px)`;
+            customBlurs.set(blur.selector, { element, intensity: blur.intensity });
 
-      // Blur zones are no longer persisted - skip loading
-      // (They only last for the current page session)
+            // Add click handler to remove blur
+            const removeBlurHandler = function(e) {
+              e.stopPropagation();
+              e.stopImmediatePropagation();
+              e.preventDefault();
+              const selector = generateElementSelector(this);
+              customBlurs.delete(selector);
+              this.classList.remove('custom-blur-element');
+              this.style.filter = '';
+              this.removeEventListener('click', removeBlurHandler, true);
+              checkIfAllBlursRemoved();
+              saveConfigForCurrentSite();
+              return false;
+            };
+            element.addEventListener('click', removeBlurHandler, true);
+          }
+        });
+      }
+
+      // Restore blur zones
+      if (config.blurZones && config.blurZones.length > 0) {
+        console.log('[BLUR] Restoring blur zones:', config.blurZones);
+        config.blurZones.forEach(zoneData => {
+          createBlurZone(zoneData.left, zoneData.top, zoneData.width, zoneData.height, zoneData.intensity, zoneData.pinned);
+        });
+      }
 
       // Restore toolbar visibility
       if (config.toolbarVisible !== undefined) {
