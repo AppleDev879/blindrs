@@ -74,6 +74,7 @@ function renderCategories() {
     toggleAll.indeterminate = !allEnabled && someEnabled;
 
     toggleAll.addEventListener('change', (e) => {
+      e.stopPropagation(); // Prevent triggering header click
       toggleCategory(categoryId, e.target.checked);
     });
 
@@ -84,11 +85,18 @@ function renderCategories() {
     const expandBtn = document.createElement('button');
     expandBtn.className = 'expand-btn';
     expandBtn.textContent = '▶';
-    expandBtn.addEventListener('click', () => {
+    expandBtn.addEventListener('click', (e) => {
+      e.stopPropagation(); // Prevent triggering header click twice
       patternsDiv.classList.toggle('collapsed');
       expandBtn.textContent = patternsDiv.classList.contains('collapsed') ? '▶' : '▼';
     });
     header.appendChild(expandBtn);
+
+    // Make entire header clickable for expand/collapse
+    header.addEventListener('click', () => {
+      patternsDiv.classList.toggle('collapsed');
+      expandBtn.textContent = patternsDiv.classList.contains('collapsed') ? '▶' : '▼';
+    });
 
     categoryDiv.appendChild(header);
 
@@ -185,12 +193,12 @@ function saveAndApplySettings() {
     console.log('Settings saved');
   });
 
-  // Send to active tab
+  // Send to active tab (include custom patterns so they don't get removed)
   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
     if (tabs[0]) {
       chrome.tabs.sendMessage(tabs[0].id, {
         action: 'updateSettings',
-        settings: currentSettings
+        settings: { ...currentSettings, customPatterns }
       });
     }
   });
