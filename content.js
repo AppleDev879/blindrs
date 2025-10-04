@@ -227,6 +227,7 @@
         cursor: pointer;
         transition: filter 0.2s;
         display: inline-block;
+        color: inherit;
       }
       .unblurred-item {
         position: relative;
@@ -237,6 +238,7 @@
         padding: 1px 3px;
         cursor: pointer;
         transition: all 0.2s ease;
+        color: inherit;
       }
       .unblurred-item:hover {
         background: linear-gradient(135deg, rgba(255, 193, 7, 0.15) 0%, rgba(255, 193, 7, 0.08) 100%);
