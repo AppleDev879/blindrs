@@ -495,14 +495,8 @@ function initCustomPatterns() {
 
   // Toggle expand/collapse
   const toggleCollapse = () => {
-    const isCollapsed = container.classList.contains('collapsed');
-    if (isCollapsed) {
-      container.classList.remove('collapsed');
-      toggleBtn.textContent = '▲';
-    } else {
-      container.classList.add('collapsed');
-      toggleBtn.textContent = '▼';
-    }
+    container.classList.toggle('collapsed');
+    toggleBtn.textContent = container.classList.contains('collapsed') ? '▶' : '▼';
   };
 
   header.addEventListener('click', toggleCollapse);
