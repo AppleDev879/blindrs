@@ -5,11 +5,12 @@
   <style>
     body {
       width: 400px;
+      max-height: 600px;
       margin: 0;
       padding: 0;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       background: #f5f5f5;
-      overflow: hidden;
+      overflow-y: auto;
     }
 
     .header {
@@ -68,8 +69,6 @@
     }
 
     .categories-container {
-      max-height: 300px;
-      overflow-y: auto;
       background: white;
     }
 
@@ -271,6 +270,7 @@
     }
 
     .custom-pattern-input input[type="text"] {
+      flex: 1;
       padding: 6px 8px;
       border: 1px solid #ddd;
       border-radius: 4px;
@@ -278,12 +278,27 @@
       font-family: monospace;
     }
 
-    .custom-pattern-input input[type="text"]:first-child {
-      flex: 1;
+    .regex-toggle-btn {
+      width: 32px;
+      padding: 0;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      background: white;
+      color: #999;
+      font-size: 14px;
+      font-family: monospace;
+      cursor: pointer;
+      transition: all 0.2s;
     }
 
-    .custom-pattern-input input[type="text"]:nth-child(2) {
-      flex: 2;
+    .regex-toggle-btn:hover {
+      background: #f0f0f0;
+    }
+
+    .regex-toggle-btn.active {
+      background: #667eea;
+      color: white;
+      border-color: #667eea;
     }
 
     .add-btn {
@@ -318,8 +333,6 @@
 
     .custom-patterns-list {
       margin: 8px 0;
-      max-height: 150px;
-      overflow-y: auto;
     }
 
     .custom-pattern-item {
@@ -453,25 +466,13 @@
     </div>
     <div id="customPatternsContainer" class="custom-patterns-content collapsed">
       <div class="custom-pattern-input">
-        <input type="text" id="customPatternName" placeholder="Name (e.g., Project IDs)" />
-        <input type="text" id="customPatternRegex" placeholder="Regex (e.g., \bPROJ-\d+)" />
+        <input type="text" id="customPatternInput" placeholder="Pattern (e.g., secret-key or \bPROJ-\d+)" />
+        <button id="regexToggleBtn" class="regex-toggle-btn" title="Toggle regex mode">.*</button>
         <button id="addCustomBtn" class="add-btn">+</button>
       </div>
       <div id="validationMessage" class="validation-message"></div>
       <div id="customPatternsList" class="custom-patterns-list">
         <!-- Custom patterns will be listed here -->
-      </div>
-      <div class="custom-patterns-help">
-        <details>
-          <summary>ℹ️ Help & Risks</summary>
-          <p><strong>Regex Examples:</strong></p>
-          <ul>
-            <li><code>\bPROJ-\d+</code> - Match PROJ-123, PROJ-456</li>
-            <li><code>#\d{4,6}</code> - Match #1234, #12345, #123456</li>
-            <li><code>\b[A-Z]{3}-\d{3}\b</code> - Match ABC-123</li>
-          </ul>
-          <p><strong>⚠️ Risks:</strong> Malformed regex can slow down page or blur unintended content. Patterns are tested for safety automatically.</p>
-        </details>
       </div>
     </div>
   </div>

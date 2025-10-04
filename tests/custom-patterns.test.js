@@ -78,10 +78,12 @@ describe('Custom Pattern Tests', () => {
     });
     await delay(300);
 
-    // Add a custom pattern for project IDs
+    // Add a custom pattern for project IDs (with regex mode enabled)
     await popupPage.evaluate(() => {
-      document.getElementById('customPatternName').value = 'Project IDs';
-      document.getElementById('customPatternRegex').value = '\\bPROJ-\\d+';
+      // Enable regex mode
+      document.getElementById('regexToggleBtn').click();
+      // Enter pattern
+      document.getElementById('customPatternInput').value = '\\bPROJ-\\d+';
       document.getElementById('addCustomBtn').click();
     });
 
@@ -100,23 +102,23 @@ describe('Custom Pattern Tests', () => {
 
     expect(patterns).toBeDefined();
     expect(patterns.length).toBe(1);
-    expect(patterns[0].name).toBe('Project IDs');
     expect(patterns[0].pattern).toBe('\\bPROJ-\\d+');
+    expect(patterns[0].isRegex).toBe(true);
     expect(patterns[0].enabled).toBe(true);
 
     // Verify pattern appears in UI
     const patternList = await popupPage.evaluate(() => {
       const items = document.querySelectorAll('.custom-pattern-item');
       return Array.from(items).map(item => ({
-        name: item.querySelector('.custom-pattern-name').textContent,
-        pattern: item.querySelector('.custom-pattern-regex').textContent,
+        pattern: item.querySelector('.custom-pattern-name').textContent,
+        type: item.querySelector('.custom-pattern-regex').textContent,
         enabled: item.querySelector('input[type="checkbox"]').checked
       }));
     });
 
     expect(patternList.length).toBe(1);
-    expect(patternList[0].name).toBe('Project IDs');
     expect(patternList[0].pattern).toBe('\\bPROJ-\\d+');
+    expect(patternList[0].type).toBe('(regex)');
     expect(patternList[0].enabled).toBe(true);
   }, TEST_TIMEOUT);
 
@@ -165,20 +167,23 @@ describe('Custom Pattern Tests', () => {
   test('should add multiple custom patterns', async () => {
     console.log('Testing multiple custom patterns...');
 
-    // Add ticket number pattern
+    // Add ticket number pattern (regex mode)
     await popupPage.bringToFront();
     await popupPage.evaluate(() => {
-      document.getElementById('customPatternName').value = 'Ticket Numbers';
-      document.getElementById('customPatternRegex').value = '#\\d{4,6}';
+      // Make sure regex mode is on
+      const regexBtn = document.getElementById('regexToggleBtn');
+      if (!regexBtn.classList.contains('active')) {
+        regexBtn.click();
+      }
+      document.getElementById('customPatternInput').value = '#\\d{4,6}';
       document.getElementById('addCustomBtn').click();
     });
 
     await delay(500);
 
-    // Add employee ID pattern
+    // Add employee ID pattern (regex mode)
     await popupPage.evaluate(() => {
-      document.getElementById('customPatternName').value = 'Employee IDs';
-      document.getElementById('customPatternRegex').value = 'EMP-[A-Z]\\d+';
+      document.getElementById('customPatternInput').value = 'EMP-[A-Z]\\d+';
       document.getElementById('addCustomBtn').click();
     });
 
@@ -196,9 +201,9 @@ describe('Custom Pattern Tests', () => {
     console.log('All patterns:', patterns);
 
     expect(patterns.length).toBe(3);
-    expect(patterns.find(p => p.name === 'Project IDs')).toBeDefined();
-    expect(patterns.find(p => p.name === 'Ticket Numbers')).toBeDefined();
-    expect(patterns.find(p => p.name === 'Employee IDs')).toBeDefined();
+    expect(patterns.find(p => p.pattern === '\\bPROJ-\\d+')).toBeDefined();
+    expect(patterns.find(p => p.pattern === '#\\d{4,6}')).toBeDefined();
+    expect(patterns.find(p => p.pattern === 'EMP-[A-Z]\\d+')).toBeDefined();
   }, TEST_TIMEOUT);
 
   test('should blur content matching all custom patterns', async () => {
@@ -232,12 +237,12 @@ describe('Custom Pattern Tests', () => {
   test('should disable custom pattern when toggled off', async () => {
     console.log('Testing pattern disable...');
 
-    // Disable "Ticket Numbers" pattern
+    // Disable ticket numbers pattern
     await popupPage.bringToFront();
     await popupPage.evaluate(() => {
       const items = document.querySelectorAll('.custom-pattern-item');
       const ticketItem = Array.from(items).find(item =>
-        item.querySelector('.custom-pattern-name').textContent === 'Ticket Numbers'
+        item.querySelector('.custom-pattern-name').textContent === '#\\d{4,6}'
       );
       const checkbox = ticketItem.querySelector('input[type="checkbox"]');
       checkbox.click();
@@ -279,12 +284,12 @@ describe('Custom Pattern Tests', () => {
   test('should re-enable custom pattern when toggled on', async () => {
     console.log('Testing pattern re-enable...');
 
-    // Re-enable "Ticket Numbers" pattern
+    // Re-enable ticket numbers pattern
     await popupPage.bringToFront();
     await popupPage.evaluate(() => {
       const items = document.querySelectorAll('.custom-pattern-item');
       const ticketItem = Array.from(items).find(item =>
-        item.querySelector('.custom-pattern-name').textContent === 'Ticket Numbers'
+        item.querySelector('.custom-pattern-name').textContent === '#\\d{4,6}'
       );
       const checkbox = ticketItem.querySelector('input[type="checkbox"]');
       checkbox.click();
@@ -316,12 +321,12 @@ describe('Custom Pattern Tests', () => {
   test('should delete custom pattern', async () => {
     console.log('Testing pattern deletion...');
 
-    // Delete "Employee IDs" pattern
+    // Delete employee IDs pattern
     await popupPage.bringToFront();
     await popupPage.evaluate(() => {
       const items = document.querySelectorAll('.custom-pattern-item');
       const empItem = Array.from(items).find(item =>
-        item.querySelector('.custom-pattern-name').textContent === 'Employee IDs'
+        item.querySelector('.custom-pattern-name').textContent === 'EMP-[A-Z]\\d+'
       );
       const deleteBtn = empItem.querySelector('.delete-btn');
       deleteBtn.click();
@@ -341,7 +346,7 @@ describe('Custom Pattern Tests', () => {
     console.log('Patterns after deletion:', patterns);
 
     expect(patterns.length).toBe(2);
-    expect(patterns.find(p => p.name === 'Employee IDs')).toBeUndefined();
+    expect(patterns.find(p => p.pattern === 'EMP-[A-Z]\\d+')).toBeUndefined();
 
     // Reload page and verify employee IDs are NOT blurred
     await page.bringToFront();
@@ -367,10 +372,18 @@ describe('Custom Pattern Tests', () => {
 
     await popupPage.bringToFront();
 
+    // Make sure regex mode is on
+    await popupPage.evaluate(() => {
+      const regexBtn = document.getElementById('regexToggleBtn');
+      if (!regexBtn.classList.contains('active')) {
+        regexBtn.click();
+      }
+    });
+    await delay(200);
+
     // Test nested quantifiers
     const nestedResult = await popupPage.evaluate(() => {
-      document.getElementById('customPatternName').value = 'Bad Pattern 1';
-      document.getElementById('customPatternRegex').value = '(a+)+';
+      document.getElementById('customPatternInput').value = '(a+)+';
       document.getElementById('addCustomBtn').click();
 
       const validation = document.getElementById('validationMessage');
@@ -388,8 +401,7 @@ describe('Custom Pattern Tests', () => {
 
     // Test lookaheads
     const lookaheadResult = await popupPage.evaluate(() => {
-      document.getElementById('customPatternName').value = 'Bad Pattern 2';
-      document.getElementById('customPatternRegex').value = 'test(?=abc)';
+      document.getElementById('customPatternInput').value = 'test(?=abc)';
       document.getElementById('addCustomBtn').click();
 
       const validation = document.getElementById('validationMessage');
@@ -406,8 +418,7 @@ describe('Custom Pattern Tests', () => {
 
     // Test large quantifiers
     const largeQuantResult = await popupPage.evaluate(() => {
-      document.getElementById('customPatternName').value = 'Bad Pattern 3';
-      document.getElementById('customPatternRegex').value = 'a{10000}';
+      document.getElementById('customPatternInput').value = 'a{10000}';
       document.getElementById('addCustomBtn').click();
 
       const validation = document.getElementById('validationMessage');
@@ -439,8 +450,13 @@ describe('Custom Pattern Tests', () => {
     await popupPage.bringToFront();
 
     const invalidResult = await popupPage.evaluate(() => {
-      document.getElementById('customPatternName').value = 'Invalid Pattern';
-      document.getElementById('customPatternRegex').value = '[unclosed';
+      // Make sure regex mode is on
+      const regexBtn = document.getElementById('regexToggleBtn');
+      if (!regexBtn.classList.contains('active')) {
+        regexBtn.click();
+      }
+
+      document.getElementById('customPatternInput').value = '[unclosed';
       document.getElementById('addCustomBtn').click();
 
       const validation = document.getElementById('validationMessage');
@@ -460,28 +476,9 @@ describe('Custom Pattern Tests', () => {
 
     await popupPage.bringToFront();
 
-    // Test empty name
-    const emptyNameResult = await popupPage.evaluate(() => {
-      document.getElementById('customPatternName').value = '';
-      document.getElementById('customPatternRegex').value = '\\d+';
-      document.getElementById('addCustomBtn').click();
-
-      const validation = document.getElementById('validationMessage');
-      return {
-        message: validation.textContent,
-        isError: validation.classList.contains('error')
-      };
-    });
-
-    expect(emptyNameResult.isError).toBe(true);
-    expect(emptyNameResult.message).toContain('name');
-
-    await delay(500);
-
     // Test empty pattern
     const emptyPatternResult = await popupPage.evaluate(() => {
-      document.getElementById('customPatternName').value = 'Test';
-      document.getElementById('customPatternRegex').value = '';
+      document.getElementById('customPatternInput').value = '';
       document.getElementById('addCustomBtn').click();
 
       const validation = document.getElementById('validationMessage');

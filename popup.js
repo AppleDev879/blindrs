@@ -317,6 +317,7 @@ chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
 
 // Custom Patterns functionality
 let customPatterns = [];
+let isRegexMode = false;
 
 function loadCustomPatterns() {
   chrome.storage.sync.get(['customPatterns'], (data) => {
@@ -367,14 +368,14 @@ function renderCustomPatterns() {
 
     const nameSpan = document.createElement('span');
     nameSpan.className = 'custom-pattern-name';
-    nameSpan.textContent = pattern.name;
+    nameSpan.textContent = pattern.pattern;
 
-    const regexSpan = document.createElement('span');
-    regexSpan.className = 'custom-pattern-regex';
-    regexSpan.textContent = pattern.pattern;
+    const typeSpan = document.createElement('span');
+    typeSpan.className = 'custom-pattern-regex';
+    typeSpan.textContent = pattern.isRegex ? '(regex)' : '(text)';
 
     info.appendChild(nameSpan);
-    info.appendChild(regexSpan);
+    info.appendChild(typeSpan);
 
     label.appendChild(checkbox);
     label.appendChild(info);
@@ -434,39 +435,32 @@ function showValidation(message, isError) {
 }
 
 function addCustomPattern() {
-  const nameInput = document.getElementById('customPatternName');
-  const regexInput = document.getElementById('customPatternRegex');
-
-  const name = nameInput.value.trim();
-  const pattern = regexInput.value.trim();
-
-  if (!name) {
-    showValidation('Please enter a name', true);
-    return;
-  }
+  const patternInput = document.getElementById('customPatternInput');
+  const pattern = patternInput.value.trim();
 
   if (!pattern) {
-    showValidation('Please enter a regex pattern', true);
+    showValidation('Please enter a pattern', true);
     return;
   }
 
-  // Validate regex
-  const validation = isRegexSafe(pattern);
-  if (!validation.valid) {
-    showValidation(`Invalid pattern: ${validation.reason}`, true);
-    return;
+  // If regex mode, validate regex
+  if (isRegexMode) {
+    const validation = isRegexSafe(pattern);
+    if (!validation.valid) {
+      showValidation(`Invalid regex: ${validation.reason}`, true);
+      return;
+    }
   }
 
   // Add to list
-  customPatterns.push({ name, pattern, enabled: true });
+  customPatterns.push({ pattern, isRegex: isRegexMode, enabled: true });
   saveCustomPatterns();
   renderCustomPatterns();
 
-  // Clear inputs
-  nameInput.value = '';
-  regexInput.value = '';
+  // Clear input
+  patternInput.value = '';
 
-  showValidation('✓ Pattern added successfully', false);
+  showValidation(`✓ Pattern added successfully (${isRegexMode ? 'regex' : 'text'})`, false);
 }
 
 // Initialize custom patterns section
@@ -493,19 +487,27 @@ function initCustomPatterns() {
     toggleCollapse();
   });
 
+  // Regex toggle button
+  const regexToggleBtn = document.getElementById('regexToggleBtn');
+  regexToggleBtn.addEventListener('click', () => {
+    isRegexMode = !isRegexMode;
+    regexToggleBtn.classList.toggle('active', isRegexMode);
+
+    const patternInput = document.getElementById('customPatternInput');
+    if (isRegexMode) {
+      patternInput.placeholder = 'Regex pattern (e.g., \\bPROJ-\\d+)';
+    } else {
+      patternInput.placeholder = 'Pattern (e.g., secret-key or \\bPROJ-\\d+)';
+    }
+  });
+
   // Add pattern button
   const addBtn = document.getElementById('addCustomBtn');
   addBtn.addEventListener('click', addCustomPattern);
 
   // Enter key to add
-  const nameInput = document.getElementById('customPatternName');
-  const regexInput = document.getElementById('customPatternRegex');
-
-  nameInput.addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') regexInput.focus();
-  });
-
-  regexInput.addEventListener('keypress', (e) => {
+  const patternInput = document.getElementById('customPatternInput');
+  patternInput.addEventListener('keypress', (e) => {
     if (e.key === 'Enter') addCustomPattern();
   });
 
