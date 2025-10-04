@@ -1,9 +1,12 @@
 // Category-based popup for blur extension
+const perfStart = performance.now();
 let currentSettings = {};
 
 async function init() {
-  // Load current settings and power state
-  chrome.storage.sync.get(['patternSettings', 'globalPowerState'], (data) => {
+  try {
+    // Use Promise API for faster loading
+    const data = await chrome.storage.sync.get(['patternSettings', 'globalPowerState']);
+
     if (data.patternSettings) {
       currentSettings = data.patternSettings;
     } else {
@@ -40,7 +43,11 @@ async function init() {
 
     renderCategories();
     updateStats();
-  });
+
+    console.log(`[Popup] Init completed in ${(performance.now() - perfStart).toFixed(2)}ms`);
+  } catch (error) {
+    console.error('[Popup] Init error:', error);
+  }
 }
 
 function renderCategories() {
@@ -301,43 +308,45 @@ document.getElementById('settingsBtn').addEventListener('click', () => {
 
 
 
-// Get blur count and toolbar state
-chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-  if (tabs[0]) {
-    // Get blur count
-    chrome.tabs.sendMessage(tabs[0].id, { action: 'getBlurCount' }, (response) => {
-      if (chrome.runtime.lastError) {
-        // Content script not loaded (e.g., chrome:// pages)
-        return;
-      }
-      if (response && response.count !== undefined) {
-        document.getElementById('blurCountText').textContent = `${response.count} items blurred on this page`;
-      }
-    });
+// Get blur count and toolbar state (defer to not block popup rendering)
+setTimeout(() => {
+  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+    if (tabs[0]) {
+      // Get blur count
+      chrome.tabs.sendMessage(tabs[0].id, { action: 'getBlurCount' }, (response) => {
+        if (chrome.runtime.lastError) {
+          // Content script not loaded (e.g., chrome:// pages)
+          return;
+        }
+        if (response && response.count !== undefined) {
+          document.getElementById('blurCountText').textContent = `${response.count} items blurred on this page`;
+        }
+      });
 
-    // Get toolbar state
-    chrome.tabs.sendMessage(tabs[0].id, { action: 'getToolbarState' }, (response) => {
-      if (chrome.runtime.lastError) {
-        return;
-      }
-      if (response && response.toolbarVisible !== undefined) {
-        const btn = document.getElementById('toggleToolbarBtn');
-        btn.textContent = response.toolbarVisible ? '🔧 Hide Toolbar' : '🔧 Show Toolbar';
-      }
-    });
+      // Get toolbar state
+      chrome.tabs.sendMessage(tabs[0].id, { action: 'getToolbarState' }, (response) => {
+        if (chrome.runtime.lastError) {
+          return;
+        }
+        if (response && response.toolbarVisible !== undefined) {
+          const btn = document.getElementById('toggleToolbarBtn');
+          btn.textContent = response.toolbarVisible ? '🔧 Hide Toolbar' : '🔧 Show Toolbar';
+        }
+      });
 
-    // Get power state
-    chrome.tabs.sendMessage(tabs[0].id, { action: 'getPowerState' }, (response) => {
-      if (chrome.runtime.lastError) {
-        return;
-      }
-      if (response && response.powerState !== undefined) {
-        updatePowerButton(response.powerState);
-      }
-    });
+      // Get power state
+      chrome.tabs.sendMessage(tabs[0].id, { action: 'getPowerState' }, (response) => {
+        if (chrome.runtime.lastError) {
+          return;
+        }
+        if (response && response.powerState !== undefined) {
+          updatePowerButton(response.powerState);
+        }
+      });
 
-  }
-});
+    }
+  });
+}, 0);
 
 // Custom Patterns functionality
 let customPatterns = [];
