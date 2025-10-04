@@ -1,4 +1,4 @@
-// Category-based popup for blur extension
+// Category-based popup for Blindrs
 const perfStart = performance.now();
 let currentSettings = {};
 

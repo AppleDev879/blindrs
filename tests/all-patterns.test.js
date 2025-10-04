@@ -61,7 +61,7 @@ async function setPatternEnabled(page, extensionId, patternId, enabled) {
   await delay(500); // Wait for changes to propagate
 }
 
-describe('Privacy Blur - All Pattern Types', () => {
+describe('Blindrs - All Pattern Types', () => {
   beforeAll(async () => {
     try {
       console.log('Launching browser with extension...');

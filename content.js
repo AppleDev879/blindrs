@@ -1080,17 +1080,16 @@
   function savePowerState() {
     const globalPowerState = !blursHidden; // Convert to enabled/disabled boolean
 
-    SafeChrome.storage.sync.set({ globalPowerState }, () => {
+    // Send to background script to save and broadcast
+    // This avoids "context invalid" errors in content script
+    SafeChrome.runtime.sendMessage({
+      action: 'syncPowerState',
+      powerState: globalPowerState
+    }, (response) => {
       if (chrome.runtime.lastError) {
-        console.warn('Error saving power state:', chrome.runtime.lastError);
+        console.warn('[BLUR] Error syncing power state:', chrome.runtime.lastError.message);
       } else {
-        console.log('[BLUR] Power state saved:', globalPowerState);
-
-        // Broadcast to other tabs via background script
-        SafeChrome.runtime.sendMessage({
-          action: 'syncPowerState',
-          powerState: globalPowerState
-        });
+        console.log('[BLUR] Power state synced:', globalPowerState);
       }
     });
   }
@@ -1127,10 +1126,15 @@
   }
 
   function createToolbar() {
-    // Create banner
+    // Create banner with icon
     const banner = document.createElement('div');
     banner.className = 'blur-banner';
-    banner.textContent = '💧';
+    const iconImg = document.createElement('img');
+    iconImg.src = chrome.runtime.getURL('icon-32.png');
+    iconImg.style.width = '20px';
+    iconImg.style.height = '20px';
+    iconImg.style.display = 'block';
+    banner.appendChild(iconImg);
     banner.title = 'Click to show/hide toolbar';
     document.body.appendChild(banner);
 
@@ -1142,7 +1146,7 @@
       <button class="power-btn" title="Toggle All Blurs">⏻</button>
       <span class="blur-count">0</span>
       <button id="elementPickerBtn" title="Select Element to Blur">🎯</button>
-      <button id="zoneDrawBtn" title="Draw Blur Zone">▭</button>
+      <button id="zoneDrawBtn" title="Draw Blur Zone">⬚</button>
       <div class="blur-slider-container">
         <span>🔍</span>
         <input type="range" class="blur-slider" min="1" max="20" value="8">
@@ -1322,9 +1326,14 @@
     // Update button visual state
     if (powerBtn) {
       const actualBlurredCount = document.querySelectorAll('.blur-item:not(.power-off)').length;
-      if (actualBlurredCount === 0 && blurCount > 0) {
+      if (blurCount === 0) {
+        // No elements detected - show green (on) state
+        powerBtn.classList.remove('all-hidden');
+      } else if (actualBlurredCount === 0 && blurCount > 0) {
+        // Elements exist but all hidden - show red (off) state
         powerBtn.classList.add('all-hidden');
       } else {
+        // Elements visible - show green (on) state
         powerBtn.classList.remove('all-hidden');
       }
     }

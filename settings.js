@@ -1,4 +1,4 @@
-// Category-based settings for blur extension
+// Category-based settings for Blindrs
 let currentSettings = {};
 
 async function loadSettings() {

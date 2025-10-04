@@ -12,7 +12,7 @@ let browser;
 let page;
 let extensionId;
 
-describe('Phone Blur Extension', () => {
+describe('Blindrs Extension', () => {
   beforeAll(async () => {
     try {
       console.log('Launching browser...');

@@ -1,4 +1,4 @@
-// Simplified background script for category-based blur extension
+// Simplified background script for Blindrs
 
 // Helper to check if extension context is valid
 function isContextValid() {
@@ -94,26 +94,43 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   }
 
   if (request.action === 'syncPowerState') {
-    // Broadcast power state change to all tabs
-    chrome.tabs.query({}, (tabs) => {
-      if (!isContextValid()) return;
+    if (!isContextValid()) {
+      sendResponse({ success: false, error: 'Context invalid' });
+      return true;
+    }
 
-      tabs.forEach(tab => {
-        if (tab.id !== sender.tab?.id) { // Don't send to originating tab
-          chrome.tabs.sendMessage(tab.id, {
-            action: 'powerStateChanged',
-            powerState: request.powerState
-          }, (response) => {
-            // Check for errors in callback to avoid console warnings
-            if (chrome.runtime.lastError) {
-              // Expected for tabs that can't receive messages (e.g., chrome:// pages)
-              console.debug('Could not sync to tab:', tab.id, chrome.runtime.lastError.message);
-            }
-          });
-        }
+    // Save power state to storage
+    chrome.storage.sync.set({ globalPowerState: request.powerState }, () => {
+      if (chrome.runtime.lastError) {
+        console.warn('[Background] Error saving power state:', chrome.runtime.lastError);
+        sendResponse({ success: false, error: chrome.runtime.lastError.message });
+        return;
+      }
+
+      console.log('[Background] Power state saved:', request.powerState);
+
+      // Broadcast power state change to all tabs
+      chrome.tabs.query({}, (tabs) => {
+        if (!isContextValid()) return;
+
+        tabs.forEach(tab => {
+          if (tab.id !== sender.tab?.id) { // Don't send to originating tab
+            chrome.tabs.sendMessage(tab.id, {
+              action: 'powerStateChanged',
+              powerState: request.powerState
+            }, (response) => {
+              // Check for errors in callback to avoid console warnings
+              if (chrome.runtime.lastError) {
+                // Expected for tabs that can't receive messages (e.g., chrome:// pages)
+                console.debug('Could not sync to tab:', tab.id, chrome.runtime.lastError.message);
+              }
+            });
+          }
+        });
       });
+
+      sendResponse({ success: true });
     });
-    sendResponse({ success: true });
     return true;
   }
 });
