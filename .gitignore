@@ -6,6 +6,7 @@ node_modules/
 test-output.log
 test-run.log
 final-test-results.log
+coverage/
 
 # OS files
 .DS_Store
