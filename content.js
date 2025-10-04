@@ -369,7 +369,7 @@
         pointer-events: none;
         transition: opacity 0.2s;
         white-space: nowrap;
-        z-index: 9999;
+        z-index: 2147483647;
       }
       .blur-zone:hover .zone-toolbar {
         opacity: 1;
@@ -1457,7 +1457,23 @@
     let startX, startY;
     let preview;
 
+    // Prevent text selection while drawing
+    const preventSelection = (e) => {
+      e.preventDefault();
+      return false;
+    };
+    document.addEventListener('selectstart', preventSelection);
+
+    const cleanup = () => {
+      document.removeEventListener('selectstart', preventSelection);
+      if (preview) preview.remove();
+      if (overlay.parentNode) overlay.remove();
+      const btn = document.querySelector('#zoneDrawBtn');
+      if (btn) btn.classList.remove('active');
+    };
+
     const handleMouseDown = (e) => {
+      e.preventDefault();
       isDrawing = true;
       startX = e.clientX;
       startY = e.clientY;
@@ -1471,6 +1487,7 @@
 
     const handleMouseMove = (e) => {
       if (!isDrawing || !preview) return;
+      e.preventDefault();
 
       const currentX = e.clientX;
       const currentY = e.clientY;
@@ -1487,7 +1504,8 @@
     };
 
     const handleMouseUp = (e) => {
-      if (!isDrawing || !preview) return;
+      if (!isDrawing) return;
+      e.preventDefault();
 
       isDrawing = false;
 
@@ -1499,6 +1517,7 @@
       const width = Math.abs(currentX - startX);
       const height = Math.abs(currentY - startY);
 
+      // Create zone if it's large enough
       if (width > 10 && height > 10) {
         const zoneData = {
           left: left + window.scrollX,
@@ -1511,17 +1530,18 @@
 
         blurZones.push(zoneData);
         createBlurZone(zoneData);
-        saveConfigForCurrentSite();
+        // Don't save - zones are session-only now
       }
 
-      preview.remove();
-      overlay.remove();
-      document.querySelector('#zoneDrawBtn').classList.remove('active');
+      cleanup();
     };
 
     overlay.addEventListener('mousedown', handleMouseDown);
     overlay.addEventListener('mousemove', handleMouseMove);
     overlay.addEventListener('mouseup', handleMouseUp);
+
+    // Also listen on document in case mouse leaves overlay
+    document.addEventListener('mouseup', handleMouseUp, { once: true });
   }
 
   function createBlurZone(zoneData) {
@@ -1671,15 +1691,8 @@
   }
 
   function serializeBlurZones() {
-    // Serialize blur zones for persistence
-    return blurZones.map(zone => ({
-      left: zone.left,
-      top: zone.top,
-      width: zone.width,
-      height: zone.height,
-      intensity: zone.intensity,
-      pinned: zone.pinned
-    }));
+    // Blur zones are session-only - don't persist
+    return [];
   }
 
   function saveConfigNow() {
@@ -1817,13 +1830,7 @@
       // Custom blurs are now created as blur zones instead
       // No need to restore element-based custom blurs
 
-      // Restore blur zones
-      if (config.blurZones && config.blurZones.length > 0) {
-        console.log('[BLUR] Restoring blur zones:', config.blurZones);
-        config.blurZones.forEach(zoneData => {
-          createBlurZone(zoneData);
-        });
-      }
+      // Blur zones are session-only - don't restore
 
       // Restore toolbar visibility
       if (config.toolbarVisible !== undefined) {
