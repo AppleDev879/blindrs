@@ -513,6 +513,11 @@ function initCustomPatterns() {
   loadCustomPatterns();
 }
 
+// Coffee button
+document.getElementById('coffeeBtn').addEventListener('click', () => {
+  chrome.tabs.create({ url: 'https://buymeacoffee.com/andrew.barrett?new=1' });
+});
+
 // Initialize on load
 init();
 initCustomPatterns();

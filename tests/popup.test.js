@@ -417,4 +417,63 @@ describe('Popup UI', () => {
       }
     });
   });
+
+  describe('Coffee Button Visibility', () => {
+    let popupPage;
+
+    beforeEach(async () => {
+      popupPage = await browser.newPage();
+      await popupPage.goto(`chrome-extension://${extensionId}/popup.html`);
+      await delay(500);
+    });
+
+    afterEach(async () => {
+      if (popupPage) {
+        await popupPage.close().catch(() => {});
+      }
+    });
+
+    test('should display coffee button without scrolling', async () => {
+      const coffeeBtn = await popupPage.$('#coffeeBtn');
+      expect(coffeeBtn).not.toBeNull();
+
+      // Get dimensions for debugging
+      const dimensions = await popupPage.evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+        const bodyHeight = document.body.offsetHeight;
+        return {
+          buttonTop: rect.top,
+          buttonBottom: rect.bottom,
+          viewportHeight,
+          bodyHeight,
+          isInViewport: rect.bottom <= viewportHeight
+        };
+      }, coffeeBtn);
+
+      console.log('Popup dimensions:', dimensions);
+
+      expect(dimensions.isInViewport).toBe(true);
+    });
+
+    test('should not have body scrollbar', async () => {
+      const hasBodyScroll = await popupPage.evaluate(() => {
+        return document.body.scrollHeight > document.body.clientHeight;
+      });
+
+      expect(hasBodyScroll).toBe(false);
+    });
+
+    test('should only have inner scroll on categories container', async () => {
+      const categoriesContainer = await popupPage.$('.categories-container');
+      expect(categoriesContainer).not.toBeNull();
+
+      const hasInnerScroll = await popupPage.evaluate((el) => {
+        return el.scrollHeight > el.clientHeight;
+      }, categoriesContainer);
+
+      // This is expected to be true
+      expect(hasInnerScroll).toBe(true);
+    });
+  });
 });
