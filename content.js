@@ -1392,7 +1392,7 @@
       console.log('[BLUR] Creating blur zone for element at:', { left, top, width, height });
 
       // Create fixed/pinned blur zone that covers the element
-      createBlurZone(left, top, width, height, blurIntensity, true);
+      createBlurZone({ left, top, width, height, intensity: blurIntensity, pinned: true });
 
       saveConfigForCurrentSite();
       toggleElementPicker();
@@ -1821,7 +1821,7 @@
       if (config.blurZones && config.blurZones.length > 0) {
         console.log('[BLUR] Restoring blur zones:', config.blurZones);
         config.blurZones.forEach(zoneData => {
-          createBlurZone(zoneData.left, zoneData.top, zoneData.width, zoneData.height, zoneData.intensity, zoneData.pinned);
+          createBlurZone(zoneData);
         });
       }
 

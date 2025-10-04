@@ -39,36 +39,22 @@ describe('Element Picker Click Prevention', () => {
       console.log('Extension ID:', extensionId);
     }
 
-    // Use a real page and inject test content
+    // Navigate to a test page with phone number
     page = await browser.newPage();
-    await page.goto('https://example.com', { waitUntil: 'networkidle0' });
-    await delay(2000);
 
-    // Inject test elements
-    await page.evaluate(() => {
-      document.body.innerHTML = `
-        <h1>Click Prevention Test</h1>
-        <div id="click-tracker">Clicks: 0</div>
-        <div>Contact: 555-123-4567</div>
-        <a href="https://google.com" class="ad-link" id="ad1" style="display:block;padding:20px;background:#f0f0f0;margin:10px;">
-          Ad Link 1 (should NOT navigate when picker active)
-        </a>
-        <a href="https://google.com" class="ad-link" id="ad2" style="display:block;padding:20px;background:#f0f0f0;margin:10px;">
-          Ad Link 2 (should NOT navigate when picker active)
-        </a>
-        <button id="test-button">Test Button</button>
+    const testHtml = `<!DOCTYPE html>
+<html>
+<head><title>Test</title></head>
+<body>
+  <div>Phone: 555-123-4567</div>
+  <a href="https://google.com" id="ad1" style="display:block;padding:20px;background:#f0f0f0;margin:10px;">Ad Link 1</a>
+  <a href="https://google.com" id="ad2" style="display:block;padding:20px;background:#f0f0f0;margin:10px;">Ad Link 2</a>
+</body>
+</html>`;
 
-        <script>
-          let clickCount = 0;
-          document.body.addEventListener('click', (e) => {
-            clickCount++;
-            const tracker = document.getElementById('click-tracker');
-            if (tracker) tracker.textContent = 'Clicks: ' + clickCount;
-          });
-        </script>
-      `;
-    });
-    await delay(2000);
+    const dataUrl = 'data:text/html;base64,' + Buffer.from(testHtml).toString('base64');
+    await page.goto(dataUrl, { waitUntil: 'networkidle0' });
+    await delay(3000); // Wait for extension to initialize and blur
   }, TEST_TIMEOUT);
 
   afterAll(async () => {
@@ -76,12 +62,8 @@ describe('Element Picker Click Prevention', () => {
     if (browser) await browser.close().catch(() => {});
   });
 
-  test('should prevent click navigation when element picker is active', async () => {
-    console.log('Testing element picker click prevention...');
-
-    // Get initial URL
-    const initialUrl = page.url();
-    console.log('Initial URL:', initialUrl);
+  test('should create blur zones when clicking elements with picker active', async () => {
+    console.log('Testing element picker creates blur zones...');
 
     // Check if toolbar exists
     const toolbarExists = await page.evaluate(() => {
@@ -101,16 +83,17 @@ describe('Element Picker Click Prevention', () => {
     });
     await delay(500);
 
-    // Activate element picker
-    const activated = await page.evaluate(() => {
-      const pickerBtn = document.querySelector('#elementPickerBtn');
-      if (pickerBtn) {
-        pickerBtn.click();
-        return true;
-      }
-      return false;
+    // Check initial blur zone count
+    const initialZones = await page.evaluate(() => {
+      return document.querySelectorAll('.blur-zone').length;
     });
-    console.log('Picker button clicked:', activated);
+    console.log('Initial blur zones:', initialZones);
+
+    // Activate element picker
+    await page.evaluate(() => {
+      const pickerBtn = document.querySelector('#elementPickerBtn');
+      if (pickerBtn) pickerBtn.click();
+    });
     await delay(500);
 
     // Check picker is active
@@ -121,8 +104,8 @@ describe('Element Picker Click Prevention', () => {
     console.log('Picker active:', pickerActive);
     expect(pickerActive).toBe(true);
 
-    // Try to click on ad link (should NOT navigate)
-    await page.evaluate(() => {
+    // Click on an element to create a blur zone
+    const zoneCreated = await page.evaluate(() => {
       const adLink = document.getElementById('ad1');
       if (adLink) {
         adLink.click();
@@ -130,37 +113,25 @@ describe('Element Picker Click Prevention', () => {
       }
       return false;
     });
+    console.log('Element clicked:', zoneCreated);
     await delay(1000);
 
-    // Verify URL didn't change
-    const afterClickUrl = page.url();
-    console.log('After click URL:', afterClickUrl);
-    expect(afterClickUrl).toBe(initialUrl);
-
-    // Try clicking another element
-    await page.evaluate(() => {
-      const adLink = document.getElementById('ad2');
-      if (adLink) {
-        adLink.click();
-        return true;
-      }
-      return false;
+    // Check that a blur zone was created
+    const afterZones = await page.evaluate(() => {
+      return document.querySelectorAll('.blur-zone').length;
     });
-    await delay(1000);
+    console.log('Blur zones after click:', afterZones);
+    expect(afterZones).toBe(initialZones + 1);
 
-    // Still should not have navigated
-    const finalUrl = page.url();
-    console.log('Final URL:', finalUrl);
-    expect(finalUrl).toBe(initialUrl);
-
-    // Deactivate picker
-    await page.evaluate(() => {
+    // Verify picker is now deactivated (auto-toggles off after selection)
+    const pickerStillActive = await page.evaluate(() => {
       const pickerBtn = document.querySelector('#elementPickerBtn');
-      if (pickerBtn) pickerBtn.click();
+      return pickerBtn?.classList.contains('active');
     });
-    await delay(500);
+    console.log('Picker still active:', pickerStillActive);
+    expect(pickerStillActive).toBe(false);
 
-    console.log('✓ Element picker successfully prevented navigation');
+    console.log('✓ Element picker successfully created blur zone');
   }, TEST_TIMEOUT);
 
   test('should allow clicks when element picker is deactivated', async () => {
