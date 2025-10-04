@@ -54,7 +54,7 @@
         },
         set(items, callback) {
           if (!SafeChrome.isValid()) {
-            console.warn('[BLUR] Context invalid, storage.sync.set skipped');
+            console.debug('[BLUR] Context invalid, storage.sync.set skipped (this is normal)');
             if (callback) callback();
             return;
           }
@@ -259,7 +259,7 @@
         background: white;
         border-radius: 8px;
         box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-        padding: 10px;
+        padding: 12px 15px;
         z-index: 10000;
         display: flex;
         align-items: center;
@@ -267,6 +267,8 @@
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         transition: transform 0.3s ease-out, opacity 0.3s ease-out;
         opacity: 1;
+        min-height: 48px;
+        box-sizing: border-box;
       }
       .blur-toolbar button {
         background: #ffffff;
@@ -313,6 +315,9 @@
         border-radius: 12px;
         font-size: 12px;
         margin-left: 5px;
+        min-width: 24px;
+        text-align: center;
+        display: inline-block;
       }
       .blur-element-picker {
         position: fixed;
@@ -1323,19 +1328,23 @@
       });
     }
 
-    // Update button visual state
+    // Update button visual state based on power state
     if (powerBtn) {
-      const actualBlurredCount = document.querySelectorAll('.blur-item:not(.power-off)').length;
-      if (blurCount === 0) {
-        // No elements detected - show green (on) state
-        powerBtn.classList.remove('all-hidden');
-      } else if (actualBlurredCount === 0 && blurCount > 0) {
-        // Elements exist but all hidden - show red (off) state
+      if (blursHidden) {
+        // Power is off - show red state
         powerBtn.classList.add('all-hidden');
       } else {
-        // Elements visible - show green (on) state
+        // Power is on - show green state
         powerBtn.classList.remove('all-hidden');
       }
+    }
+  }
+
+  function preventClick(e) {
+    if (!e.target.closest('.blur-toolbar')) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
     }
   }
 
@@ -1346,6 +1355,8 @@
       document.removeEventListener('mouseover', highlightElement);
       document.removeEventListener('mouseout', removeHighlight);
       document.removeEventListener('click', selectElement, true);
+      document.removeEventListener('mousedown', preventClick, true);
+      document.removeEventListener('mouseup', preventClick, true);
       document.querySelectorAll('.blur-highlight').forEach(el => {
         el.classList.remove('blur-highlight');
       });
@@ -1353,7 +1364,9 @@
       btn.classList.add('active');
       document.addEventListener('mouseover', highlightElement);
       document.addEventListener('mouseout', removeHighlight);
-      // Use capture phase to intercept clicks before page handlers
+      // Prevent all mouse events in capture phase to block clicks completely
+      document.addEventListener('mousedown', preventClick, true);
+      document.addEventListener('mouseup', preventClick, true);
       document.addEventListener('click', selectElement, true);
     }
   }
@@ -1370,6 +1383,7 @@
 
   function selectElement(e) {
     if (!e.target.closest('.blur-toolbar')) {
+      // Prevent ALL click behavior - must be first
       e.preventDefault();
       e.stopPropagation();
       e.stopImmediatePropagation();
