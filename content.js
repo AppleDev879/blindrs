@@ -253,7 +253,7 @@
         position: fixed;
         bottom: 20px;
         left: 50%;
-        transform: translateX(-50%);
+        transform: translateX(-50%) translateY(0);
         background: white;
         border-radius: 8px;
         box-shadow: 0 2px 10px rgba(0,0,0,0.1);
@@ -263,6 +263,8 @@
         align-items: center;
         gap: 10px;
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        transition: transform 0.3s ease-out, opacity 0.3s ease-out;
+        opacity: 1;
       }
       .blur-toolbar button {
         background: #ffffff;
@@ -431,19 +433,21 @@
         cursor: pointer;
         transition: transform 0.2s, box-shadow 0.2s;
         user-select: none;
-        writing-mode: vertical-rl;
-        text-orientation: mixed;
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        font-size: 13px;
-        font-weight: 500;
+        font-size: 20px;
         color: #333;
+        display: flex;
+        align-items: center;
+        justify-content: center;
       }
       .blur-banner:hover {
         transform: translateY(-50%) translateX(2px);
         box-shadow: 3px 0 12px rgba(0, 0, 0, 0.2);
       }
       .blur-toolbar.hidden {
-        display: none !important;
+        transform: translateX(-50%) translateY(120px);
+        opacity: 0;
+        pointer-events: none;
       }
       .blur-toolbar .close-btn {
         background: #dc3545;
