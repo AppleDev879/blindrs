@@ -83,7 +83,7 @@ function renderCategories() {
     // Expand/collapse button
     const expandBtn = document.createElement('button');
     expandBtn.className = 'expand-btn';
-    expandBtn.textContent = '▼';
+    expandBtn.textContent = '▶';
     expandBtn.addEventListener('click', () => {
       patternsDiv.classList.toggle('collapsed');
       expandBtn.textContent = patternsDiv.classList.contains('collapsed') ? '▶' : '▼';
@@ -94,7 +94,7 @@ function renderCategories() {
 
     // Patterns container
     const patternsDiv = document.createElement('div');
-    patternsDiv.className = 'patterns-container';
+    patternsDiv.className = 'patterns-container collapsed';
 
     // Individual patterns
     Object.entries(category.profiles).forEach(([patternId, pattern]) => {

@@ -265,27 +265,42 @@
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       }
       .blur-toolbar button {
-        background: #f0f0f0;
-        border: none;
+        background: #ffffff;
+        border: 2px solid #ddd;
         border-radius: 4px;
         padding: 8px 12px;
         cursor: pointer;
         font-size: 14px;
-        transition: background 0.2s;
+        transition: all 0.2s;
       }
       .blur-toolbar button:hover {
-        background: #e0e0e0;
+        background: #f0f0f0;
+        border-color: #007AFF;
       }
       .blur-toolbar button.active {
         background: #007AFF;
         color: white;
+        border-color: #007AFF;
       }
       .blur-toolbar .power-btn {
         font-size: 20px;
         padding: 6px 10px;
+        background: #28a745;
+        color: white;
+        border-color: #28a745;
+      }
+      .blur-toolbar .power-btn:hover {
+        background: #218838;
+        border-color: #1e7e34;
       }
       .blur-toolbar .power-btn.all-hidden {
-        color: #999;
+        background: #dc3545;
+        color: white;
+        border-color: #dc3545;
+      }
+      .blur-toolbar .power-btn.all-hidden:hover {
+        background: #c82333;
+        border-color: #bd2130;
       }
       .blur-toolbar .blur-count {
         background: #007AFF;
@@ -1371,6 +1386,7 @@
           this.removeEventListener('click', removeBlurHandler, true);
           checkIfAllBlursRemoved();
           saveConfigForCurrentSite();
+          return false;
         };
 
         // Use capture phase to intercept clicks before page handlers
@@ -1380,6 +1396,7 @@
 
       saveConfigForCurrentSite();
       toggleElementPicker();
+      return false;
     }
   }
 
