@@ -1340,15 +1340,6 @@
     }
   }
 
-  function preventClick(e) {
-    if (!e.target.closest('.blur-toolbar')) {
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-      return false;
-    }
-  }
-
   function toggleElementPicker() {
     const btn = document.querySelector('#elementPickerBtn');
     if (btn.classList.contains('active')) {
@@ -1356,12 +1347,6 @@
       document.removeEventListener('mouseover', highlightElement);
       document.removeEventListener('mouseout', removeHighlight);
       document.removeEventListener('click', selectElement, true);
-      document.removeEventListener('mousedown', preventClick, true);
-      document.removeEventListener('mouseup', preventClick, true);
-      document.removeEventListener('pointerdown', preventClick, true);
-      document.removeEventListener('pointerup', preventClick, true);
-      document.removeEventListener('touchstart', preventClick, true);
-      document.removeEventListener('touchend', preventClick, true);
       document.querySelectorAll('.blur-highlight').forEach(el => {
         el.classList.remove('blur-highlight');
       });
@@ -1369,13 +1354,7 @@
       btn.classList.add('active');
       document.addEventListener('mouseover', highlightElement);
       document.addEventListener('mouseout', removeHighlight);
-      // Prevent ALL interaction events in capture phase to completely block clicks/navigation
-      document.addEventListener('mousedown', preventClick, true);
-      document.addEventListener('mouseup', preventClick, true);
-      document.addEventListener('pointerdown', preventClick, true);
-      document.addEventListener('pointerup', preventClick, true);
-      document.addEventListener('touchstart', preventClick, true);
-      document.addEventListener('touchend', preventClick, true);
+      // Use capture phase to intercept clicks before they reach page elements
       document.addEventListener('click', selectElement, true);
     }
   }
@@ -1392,7 +1371,6 @@
 
   function selectElement(e) {
     if (!e.target.closest('.blur-toolbar')) {
-      // Prevent ALL click behavior - must be first
       e.preventDefault();
       e.stopPropagation();
       e.stopImmediatePropagation();
@@ -1400,37 +1378,21 @@
       const element = e.target;
       element.classList.remove('blur-highlight');
 
-      // Generate a stable CSS selector to use as the Map key
-      const selector = generateElementSelector(element);
+      // Get element's position and size
+      const rect = element.getBoundingClientRect();
+      const scrollX = window.pageXOffset || document.documentElement.scrollLeft;
+      const scrollY = window.pageYOffset || document.documentElement.scrollTop;
 
-      if (customBlurs.has(selector)) {
-        // Remove blur
-        element.classList.remove('custom-blur-element');
-        element.style.filter = '';
-        customBlurs.delete(selector);
-      } else {
-        // Add blur
-        element.classList.add('custom-blur-element');
-        element.style.filter = `blur(${blurIntensity}px)`;
+      // Create a blur zone overlay instead of blurring the actual element
+      const left = rect.left + scrollX;
+      const top = rect.top + scrollY;
+      const width = rect.width;
+      const height = rect.height;
 
-        const removeBlurHandler = function(e) {
-          e.stopPropagation();
-          e.stopImmediatePropagation();
-          e.preventDefault();
-          const selector = generateElementSelector(this);
-          customBlurs.delete(selector);
-          this.classList.remove('custom-blur-element');
-          this.style.filter = '';
-          this.removeEventListener('click', removeBlurHandler, true);
-          checkIfAllBlursRemoved();
-          saveConfigForCurrentSite();
-          return false;
-        };
+      console.log('[BLUR] Creating blur zone for element at:', { left, top, width, height });
 
-        // Use capture phase to intercept clicks before page handlers
-        element.addEventListener('click', removeBlurHandler, true);
-        customBlurs.set(selector, { element, intensity: blurIntensity });
-      }
+      // Create fixed/pinned blur zone that covers the element
+      createBlurZone(left, top, width, height, blurIntensity, true);
 
       saveConfigForCurrentSite();
       toggleElementPicker();
@@ -1852,34 +1814,8 @@
       // Manual exceptions are no longer persisted - skip loading
       // (They only last for the current page session)
 
-      // Restore custom blurs
-      if (config.customBlurs && config.customBlurs.length > 0) {
-        console.log('[BLUR] Restoring custom blurs:', config.customBlurs);
-        config.customBlurs.forEach(blur => {
-          const element = document.querySelector(blur.selector);
-          if (element) {
-            element.classList.add('custom-blur-element');
-            element.style.filter = `blur(${blur.intensity}px)`;
-            customBlurs.set(blur.selector, { element, intensity: blur.intensity });
-
-            // Add click handler to remove blur
-            const removeBlurHandler = function(e) {
-              e.stopPropagation();
-              e.stopImmediatePropagation();
-              e.preventDefault();
-              const selector = generateElementSelector(this);
-              customBlurs.delete(selector);
-              this.classList.remove('custom-blur-element');
-              this.style.filter = '';
-              this.removeEventListener('click', removeBlurHandler, true);
-              checkIfAllBlursRemoved();
-              saveConfigForCurrentSite();
-              return false;
-            };
-            element.addEventListener('click', removeBlurHandler, true);
-          }
-        });
-      }
+      // Custom blurs are now created as blur zones instead
+      // No need to restore element-based custom blurs
 
       // Restore blur zones
       if (config.blurZones && config.blurZones.length > 0) {
