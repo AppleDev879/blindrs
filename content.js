@@ -174,11 +174,6 @@
     }
   }
 
-  // Debounced save function
-  const saveConfigForCurrentSite = debounce(() => {
-    saveConfigNow();
-  }, 500);
-
   // Debounced reapply function to prevent rapid successive calls
   const debouncedReapplyBlurs = debounce(() => {
     reapplyBlurs();
@@ -828,7 +823,6 @@
     }
 
     checkIfAllBlursRemoved();
-    saveConfigForCurrentSite();
   }
 
   function setupObserver() {
@@ -997,26 +991,24 @@
       // Reset processed nodes tracking
       processedNodes = new WeakSet();
 
-      // Load config and reapply blurs atomically
-      loadConfigForCurrentSite(() => {
-        try {
-          console.log('[BLUR] Reapplying blurs to document');
-          blurSensitiveInfo(document.body);
-          console.log('[BLUR] Reapply operation completed');
-        } finally {
-          // Clear processing flag and re-enable observer
-          setProcessingFlag(false);
+      // Reapply blurs atomically
+      try {
+        console.log('[BLUR] Reapplying blurs to document');
+        blurSensitiveInfo(document.body);
+        console.log('[BLUR] Reapply operation completed');
+      } finally {
+        // Clear processing flag and re-enable observer
+        setProcessingFlag(false);
 
-          if (mutationObserver) {
-            mutationObserver.observe(document.body, {
-              childList: true,
-              subtree: true,
-              characterData: true,
-              characterDataOldValue: false
-            });
-          }
+        if (mutationObserver) {
+          mutationObserver.observe(document.body, {
+            childList: true,
+            subtree: true,
+            characterData: true,
+            characterDataOldValue: false
+          });
         }
-      });
+      }
     } catch (error) {
       console.error('[BLUR] Error during reapply operation:', error);
       // Ensure flag is cleared even on error
@@ -1108,7 +1100,8 @@
       } else {
         toolbar.classList.add('hidden');
       }
-      saveConfigForCurrentSite(); // Save toolbar state
+      // Save toolbar visibility to sync storage
+      SafeChrome.storage.sync.set({ toolbarEnabled: toolbarVisible });
       return toolbarVisible;
     }
     return false;
@@ -1166,7 +1159,8 @@
     banner.addEventListener('click', () => {
       toolbar.classList.toggle('hidden');
       toolbarVisible = !toolbar.classList.contains('hidden');
-      saveConfigForCurrentSite(); // Save toolbar state
+      // Save toolbar visibility to sync storage
+      SafeChrome.storage.sync.set({ toolbarEnabled: toolbarVisible });
     });
 
     // Make toolbar draggable
@@ -1218,7 +1212,8 @@
     toolbar.querySelector('.close-btn').addEventListener('click', () => {
       toolbar.classList.add('hidden');
       toolbarVisible = false;
-      saveConfigForCurrentSite(); // Save toolbar state
+      // Save toolbar visibility to sync storage
+      SafeChrome.storage.sync.set({ toolbarEnabled: toolbarVisible });
     });
 
     // Blur intensity slider
@@ -1394,7 +1389,6 @@
       // Create fixed/pinned blur zone that covers the element
       createBlurZone({ left, top, width, height, intensity: blurIntensity, pinned: true });
 
-      saveConfigForCurrentSite();
       toggleElementPicker();
       return false;
     }
@@ -1606,7 +1600,6 @@
         zoneData.top = rect.top;
         pinBtn.textContent = 'Pin';
       }
-      saveConfigForCurrentSite();
     });
 
     const removeBtn = document.createElement('button');
@@ -1619,7 +1612,6 @@
         blurZones.splice(index, 1);
       }
       zone.remove();
-      saveConfigForCurrentSite();
     });
 
     zoneToolbar.appendChild(pinBtn);
@@ -1646,13 +1638,6 @@
     }
   }
 
-  function getDomain() {
-    if (window.location.protocol === 'file:') {
-      return window.location.pathname;
-    }
-    return window.location.hostname || window.location.href;
-  }
-
   function getExceptionKey(text, type) {
     return `${type}:${text}`;
   }
@@ -1672,183 +1657,8 @@
     return manualExceptions.get(key) || null;
   }
 
-  function serializeManualExceptions() {
-    // Manual exceptions are no longer persisted - return empty array
-    return [];
-  }
-
-
-  function serializeCustomBlurs() {
-    // Serialize custom blurs for persistence
-    const serialized = [];
-    customBlurs.forEach((data, selector) => {
-      serialized.push({
-        selector: selector,
-        intensity: data.intensity
-      });
-    });
-    return serialized;
-  }
-
-  function serializeBlurZones() {
-    // Blur zones are session-only - don't persist
-    return [];
-  }
-
-  function saveConfigNow() {
-    const domain = getDomain();
-    const config = {
-      manualExceptions: serializeManualExceptions(),
-      customBlurs: serializeCustomBlurs(),
-      blurZones: serializeBlurZones(),
-      toolbarVisible: toolbarVisible,
-      lastUpdated: Date.now()
-    };
-
-    console.log('[BLUR] Saving config for domain:', domain, config);
-
-    SafeChrome.storage.local.get(['siteConfigs'], (result) => {
-      if (chrome.runtime.lastError) {
-        console.warn('Error getting storage:', chrome.runtime.lastError);
-        return;
-      }
-
-      let siteConfigs = result.siteConfigs || {};
-
-      // Implement LRU eviction to prevent storage quota exceeded
-      const maxSites = 100;
-      const sites = Object.entries(siteConfigs);
-
-      if (sites.length >= maxSites) {
-        console.log('[BLUR] Site config limit reached, performing LRU eviction');
-
-        // Sort by lastUpdated timestamp (oldest first)
-        sites.sort((a, b) => (a[1].lastUpdated || 0) - (b[1].lastUpdated || 0));
-
-        // Remove oldest 20% of sites
-        const toRemove = Math.floor(maxSites * 0.2);
-        const newSiteConfigs = {};
-
-        // Keep newest 80% + current site
-        for (let i = toRemove; i < sites.length; i++) {
-          newSiteConfigs[sites[i][0]] = sites[i][1];
-        }
-
-        siteConfigs = newSiteConfigs;
-        console.log(`[BLUR] Evicted ${toRemove} oldest site configs`);
-      }
-
-      // Add current site config
-      siteConfigs[domain] = config;
-
-      SafeChrome.storage.local.set({ siteConfigs }, () => {
-        if (chrome.runtime.lastError) {
-          // Check for quota exceeded error
-          if (chrome.runtime.lastError.message && chrome.runtime.lastError.message.includes('QUOTA')) {
-            console.error('[BLUR] Storage quota exceeded! Attempting graceful recovery...');
-
-            // Strategy 1: Remove oldest 50% instead of all
-            const sortedSites = Object.entries(siteConfigs)
-              .sort((a, b) => (a[1].lastUpdated || 0) - (b[1].lastUpdated || 0));
-
-            const keepCount = Math.max(Math.floor(sortedSites.length / 2), 1);
-            const reducedConfigs = {};
-
-            // Keep newest 50% + current site
-            for (let i = sortedSites.length - keepCount; i < sortedSites.length; i++) {
-              reducedConfigs[sortedSites[i][0]] = sortedSites[i][1];
-            }
-            reducedConfigs[domain] = config;
-
-            SafeChrome.storage.local.set({ siteConfigs: reducedConfigs }, () => {
-              if (chrome.runtime.lastError && chrome.runtime.lastError.message.includes('QUOTA')) {
-                console.warn('[BLUR] Still over quota, trying minimal data strategy...');
-
-                // Strategy 2: Keep only essential data
-                const minimalConfigs = {};
-                Object.entries(reducedConfigs).forEach(([site, cfg]) => {
-                  minimalConfigs[site] = {
-                    manualExceptions: cfg.manualExceptions || [],
-                    blurZones: cfg.blurZones || [],
-                    lastUpdated: cfg.lastUpdated
-                  };
-                });
-
-                SafeChrome.storage.local.set({ siteConfigs: minimalConfigs }, () => {
-                  if (chrome.runtime.lastError && chrome.runtime.lastError.message.includes('QUOTA')) {
-                    console.error('[BLUR] CRITICAL: Unable to save, keeping only current site');
-                    // Strategy 3: Last resort - current site only
-                    SafeChrome.storage.local.set({
-                      siteConfigs: { [domain]: config },
-                      quotaWarningShown: false
-                    }, () => {
-                      console.log('[BLUR] Emergency cleanup: kept only current site');
-                    });
-                  } else {
-                    console.log(`[BLUR] Saved with minimal data: ${Object.keys(minimalConfigs).length} sites`);
-                  }
-                });
-              } else {
-                console.log(`[BLUR] Successfully reduced storage to ${Object.keys(reducedConfigs).length} sites`);
-              }
-            });
-          } else {
-            console.warn('Error saving config:', chrome.runtime.lastError);
-          }
-        } else {
-          console.log('Config saved for', domain);
-        }
-      });
-    });
-  }
-
-  function loadConfigForCurrentSite(callback) {
-    const domain = getDomain();
-
-    SafeChrome.storage.local.get(['siteConfigs'], (result) => {
-      if (chrome.runtime.lastError) {
-        console.warn('Error loading config:', chrome.runtime.lastError);
-        if (callback) callback();
-        return;
-      }
-
-      const siteConfigs = result.siteConfigs || {};
-      const config = siteConfigs[domain];
-
-      console.log('[BLUR] Loading config for domain:', domain);
-      console.log('[BLUR] Found config:', config);
-
-      if (!config) {
-        console.log('[BLUR] No config found for domain:', domain);
-        if (callback) callback();
-        return;
-      }
-
-      // Manual exceptions are no longer persisted - skip loading
-      // (They only last for the current page session)
-
-      // Custom blurs are now created as blur zones instead
-      // No need to restore element-based custom blurs
-
-      // Blur zones are session-only - don't restore
-
-      // Restore toolbar visibility
-      if (config.toolbarVisible !== undefined) {
-        toolbarVisible = config.toolbarVisible;
-        const toolbar = document.querySelector('.blur-toolbar');
-        if (toolbar) {
-          if (toolbarVisible) {
-            toolbar.classList.remove('hidden');
-          } else {
-            toolbar.classList.add('hidden');
-          }
-        }
-      }
-
-
-      if (callback) callback();
-    });
-  }
+  // Config persistence removed - all data is now session-only
+  // Toolbar visibility uses global sync storage (toolbarEnabled) instead of per-site configs
 
 async function init() {
     injectStyles();
@@ -1886,12 +1696,6 @@ async function init() {
         hideToolbar();
       }
     }
-
-
-    // Load site config with Promise
-    await new Promise((resolve) => {
-      loadConfigForCurrentSite(resolve);
-    });
 
     // Do initial blur scan BEFORE setting processing flag
     blurSensitiveInfo(document.body);
@@ -2045,7 +1849,6 @@ async function init() {
         } else if (request.action === 'resetSiteExceptions') {
           console.log('[BLUR] Resetting all manual exceptions for current site');
           manualExceptions.clear();
-          saveConfigForCurrentSite();
           debouncedReapplyBlurs();
           sendResponse({ success: true, count: 0 });
           return true;

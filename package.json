@@ -5,7 +5,8 @@
   "scripts": {
     "test": "jest",
     "test:coverage": "jest --coverage",
-    "test:watch": "jest --watch"
+    "test:watch": "jest --watch",
+    "build": "zip -r dist.zip manifest.json *.js *.html *.png CLAUDE.md -x '*node_modules*' -x '*tests*' -x '*.log' -x '*coverage*' -x '.git*' -x 'package*.json' -x 'STORE_DESC.md'"
   },
   "jest": {
     "testEnvironment": "node",

@@ -2,10 +2,18 @@
 const perfStart = performance.now();
 let currentSettings = {};
 
+// Show loading state immediately (DOM is already loaded since script is at end of body)
+document.getElementById('statsText').textContent = 'Loading...';
+
 async function init() {
   try {
-    // Use Promise API for faster loading
-    const data = await chrome.storage.sync.get(['patternSettings', 'globalPowerState']);
+    // Start storage read in parallel (don't block)
+    const storagePromise = chrome.storage.sync.get(['patternSettings', 'globalPowerState']);
+
+    // Allow popup to render first
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    const data = await storagePromise;
 
     if (data.patternSettings) {
       currentSettings = data.patternSettings;
@@ -41,10 +49,12 @@ async function init() {
     const globalPowerState = data.globalPowerState !== false; // Default to true if not set
     updatePowerButton(globalPowerState);
 
-    renderCategories();
-    updateStats();
-
-    console.log(`[Popup] Init completed in ${(performance.now() - perfStart).toFixed(2)}ms`);
+    // Render categories using requestAnimationFrame for smooth UI
+    requestAnimationFrame(() => {
+      renderCategories();
+      updateStats();
+      console.log(`[Popup] Init completed in ${(performance.now() - perfStart).toFixed(2)}ms`);
+    });
   } catch (error) {
     console.error('[Popup] Init error:', error);
   }
@@ -53,6 +63,9 @@ async function init() {
 function renderCategories() {
   const container = document.getElementById('categoriesContainer');
   container.innerHTML = '';
+
+  // Use DocumentFragment for batch DOM insertion (much faster)
+  const fragment = document.createDocumentFragment();
 
   // Group patterns by category from BLUR_PROFILES
   Object.entries(BLUR_PROFILES).forEach(([categoryId, category]) => {
@@ -88,6 +101,10 @@ function renderCategories() {
     header.appendChild(titleSpan);
     header.appendChild(toggleAll);
 
+    // Patterns container (create before expandBtn so it's in scope)
+    const patternsDiv = document.createElement('div');
+    patternsDiv.className = 'patterns-container collapsed';
+
     // Expand/collapse button
     const expandBtn = document.createElement('button');
     expandBtn.className = 'expand-btn';
@@ -107,11 +124,8 @@ function renderCategories() {
 
     categoryDiv.appendChild(header);
 
-    // Patterns container
-    const patternsDiv = document.createElement('div');
-    patternsDiv.className = 'patterns-container collapsed';
-
-    // Individual patterns
+    // Individual patterns - use fragment here too
+    const patternsFragment = document.createDocumentFragment();
     Object.entries(category.profiles).forEach(([patternId, pattern]) => {
       const patternDiv = document.createElement('div');
       patternDiv.className = 'pattern-item';
@@ -141,12 +155,16 @@ function renderCategories() {
         patternDiv.appendChild(exampleSpan);
       }
 
-      patternsDiv.appendChild(patternDiv);
+      patternsFragment.appendChild(patternDiv);
     });
 
+    patternsDiv.appendChild(patternsFragment);
     categoryDiv.appendChild(patternsDiv);
-    container.appendChild(categoryDiv);
+    fragment.appendChild(categoryDiv);
   });
+
+  // Single DOM insertion - much faster than appending each category individually
+  container.appendChild(fragment);
 }
 
 function toggleCategory(categoryId, enabled) {
@@ -261,44 +279,61 @@ document.getElementById('presetMaximum').addEventListener('click', () => {
 
 
 // Toggle toolbar button
-document.getElementById('toggleToolbarBtn').addEventListener('click', () => {
-  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-    if (tabs[0]) {
-      chrome.tabs.sendMessage(tabs[0].id, { action: 'toggleToolbar' }, (response) => {
-        if (chrome.runtime.lastError) {
-          return;
-        }
-        if (response && response.toolbarVisible !== undefined) {
-          const btn = document.getElementById('toggleToolbarBtn');
-          btn.textContent = response.toolbarVisible ? '🔧 Hide Toolbar' : '🔧 Show Toolbar';
-        }
-      });
+document.getElementById('toggleToolbarBtn').addEventListener('click', async () => {
+  try {
+    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tabs[0]) return;
+
+    const response = await chrome.tabs.sendMessage(tabs[0].id, { action: 'toggleToolbar' });
+
+    if (response && response.toolbarVisible !== undefined) {
+      const btn = document.getElementById('toggleToolbarBtn');
+      btn.textContent = response.toolbarVisible ? '🔧 Hide Toolbar' : '🔧 Show Toolbar';
     }
-  });
+  } catch (error) {
+    console.warn('[Popup] Error toggling toolbar:', error);
+  }
 });
 
 // Toggle all blurs button
-document.getElementById('toggleAllBtn').addEventListener('click', () => {
-  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-    if (tabs[0]) {
-      // First get the current power state
-      chrome.tabs.sendMessage(tabs[0].id, { action: 'getPowerState' }, (response) => {
-        if (chrome.runtime.lastError) {
-          return;
-        }
-        if (response && response.powerState !== undefined) {
-          const currentPowerState = response.powerState;
-          const newPowerState = !currentPowerState;
-
-          // Update button immediately for responsive UI
-          updatePowerButton(newPowerState);
-
-          // Toggle the power state
-          chrome.tabs.sendMessage(tabs[0].id, { action: 'toggleAllBlurs' });
-        }
-      });
+document.getElementById('toggleAllBtn').addEventListener('click', async () => {
+  try {
+    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tabs[0]) {
+      console.warn('[Popup] No active tab found');
+      return;
     }
-  });
+
+    const tabId = tabs[0].id;
+
+    // Get current power state
+    const stateResponse = await chrome.tabs.sendMessage(tabId, { action: 'getPowerState' });
+
+    if (!stateResponse || stateResponse.powerState === undefined) {
+      console.warn('[Popup] No power state response from content script');
+      return;
+    }
+
+    const currentPowerState = stateResponse.powerState;
+    const newPowerState = !currentPowerState;
+
+    // Update button immediately for responsive UI
+    updatePowerButton(newPowerState);
+
+    // Toggle the power state (don't await to prevent popup closing delay)
+    chrome.tabs.sendMessage(tabId, { action: 'toggleAllBlurs' }).catch(err => {
+      console.warn('[Popup] Error toggling blurs:', err);
+      // Revert button state on error
+      updatePowerButton(currentPowerState);
+    });
+
+  } catch (error) {
+    if (error.message?.includes('Could not establish connection')) {
+      console.warn('[Popup] Content script not loaded on this page');
+    } else {
+      console.error('[Popup] Error in toggle blurs:', error);
+    }
+  }
 });
 
 // Settings button
@@ -309,43 +344,45 @@ document.getElementById('settingsBtn').addEventListener('click', () => {
 
 
 // Get blur count and toolbar state (defer to not block popup rendering)
-setTimeout(() => {
-  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-    if (tabs[0]) {
-      // Get blur count
-      chrome.tabs.sendMessage(tabs[0].id, { action: 'getBlurCount' }, (response) => {
-        if (chrome.runtime.lastError) {
-          // Content script not loaded (e.g., chrome:// pages)
-          return;
-        }
-        if (response && response.count !== undefined) {
-          document.getElementById('blurCountText').textContent = `${response.count} items blurred on this page`;
-        }
-      });
+setTimeout(async () => {
+  try {
+    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tabs[0]) return;
 
-      // Get toolbar state
-      chrome.tabs.sendMessage(tabs[0].id, { action: 'getToolbarState' }, (response) => {
-        if (chrome.runtime.lastError) {
-          return;
-        }
-        if (response && response.toolbarVisible !== undefined) {
-          const btn = document.getElementById('toggleToolbarBtn');
-          btn.textContent = response.toolbarVisible ? '🔧 Hide Toolbar' : '🔧 Show Toolbar';
-        }
-      });
+    const tabId = tabs[0].id;
 
-      // Get power state
-      chrome.tabs.sendMessage(tabs[0].id, { action: 'getPowerState' }, (response) => {
-        if (chrome.runtime.lastError) {
-          return;
-        }
-        if (response && response.powerState !== undefined) {
-          updatePowerButton(response.powerState);
-        }
-      });
+    // Get blur count
+    chrome.tabs.sendMessage(tabId, { action: 'getBlurCount' }).then(response => {
+      if (response && response.count !== undefined) {
+        document.getElementById('blurCountText').textContent = `${response.count} items blurred on this page`;
+      }
+    }).catch(() => {
+      // Content script not loaded (e.g., chrome:// pages)
+    });
 
-    }
-  });
+    // Get toolbar state
+    chrome.tabs.sendMessage(tabId, { action: 'getToolbarState' }).then(response => {
+      if (response && response.toolbarVisible !== undefined) {
+        const btn = document.getElementById('toggleToolbarBtn');
+        btn.textContent = response.toolbarVisible ? '🔧 Hide Toolbar' : '🔧 Show Toolbar';
+      }
+    }).catch(() => {});
+
+    // Get power state from content script, with storage fallback
+    chrome.tabs.sendMessage(tabId, { action: 'getPowerState' }).then(response => {
+      if (response && response.powerState !== undefined) {
+        updatePowerButton(response.powerState);
+      }
+    }).catch(async () => {
+      // Fallback to storage if content script not available
+      const data = await chrome.storage.sync.get(['globalPowerState']);
+      const powerState = data.globalPowerState !== false; // Default to true
+      updatePowerButton(powerState);
+    });
+
+  } catch (error) {
+    console.error('[Popup] Error fetching tab state:', error);
+  }
 }, 0);
 
 // Custom Patterns functionality
@@ -547,10 +584,17 @@ document.getElementById('coffeeBtn').addEventListener('click', () => {
   chrome.tabs.create({ url: 'https://buymeacoffee.com/andrew.barrett?new=1' });
 });
 
-// Initialize on load
+// Initialize on load - defer custom patterns to not block popup
 try {
   init();
-  initCustomPatterns();
+  // Defer custom patterns init to not block popup rendering
+  setTimeout(() => {
+    try {
+      initCustomPatterns();
+    } catch (error) {
+      console.error('[Popup] Custom patterns init error:', error);
+    }
+  }, 0);
 } catch (error) {
   console.error('[Popup] Initialization error:', error);
 }
